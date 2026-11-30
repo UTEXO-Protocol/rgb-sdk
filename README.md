@@ -61,6 +61,8 @@ const wallet = new UTEXOWallet({
 
 The engine connects to the network by itself on the first online call. Engine-specific calls are typed too: with `RgbLibRn`, `wallet.exportBackupToFile()`, `wallet.burn()` or `wallet.goOnline()` are available with the engine's own signatures.
 
+`wallet.beginEnd` is the engine's own. On `RgbLibRn` (from 1.0.0-beta.44) and `RgbLibWeb` (from 1.0.0-beta.17), `beginEnd.listPendingVanillaTxs()` and `beginEnd.abortPendingVanillaTx(txid)` cancel a `sendBtcBegin` or `createUtxosBegin` that the user declined and release its BTC inputs, which `failTransfers()` does not do. Get the `txid` from the PSBT the begin returned, with `getPsbtTxid()` from `@utexo/rgb-sdk-core` (from 1.0.0-beta.12). Aborting does not invalidate a signed PSBT, so do not abort after an unclear `sendBtcEnd` or `createUtxosEnd` error.
+
 ## How it works
 
 - **The app creates the engine.** `UTEXOWallet` has no factory and no engine dependency, so you only bundle the engine you use.

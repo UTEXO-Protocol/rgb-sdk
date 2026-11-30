@@ -220,6 +220,18 @@ describe('engine properties', () => {
     assert.equal(wallet.capabilities, next);
   });
 
+  it('beginEnd keeps the engine methods that core does not require', async () => {
+    const aborted = [];
+    const beginEnd = {
+      listPendingVanillaTxs: async () => [{ txid: 'aa', type: 'SendBtc' }],
+      abortPendingVanillaTx: async (txid) => void aborted.push(txid),
+    };
+    const wallet = new UTEXOWallet({ engine: createFakeEngine({ beginEnd }) });
+    const [pending] = await wallet.beginEnd.listPendingVanillaTxs();
+    await wallet.beginEnd.abortPendingVanillaTx(pending.txid);
+    assert.deepEqual(aborted, ['aa']);
+  });
+
   it('protocol cannot be assigned', () => {
     const wallet = new UTEXOWallet({ engine: createFakeEngine() });
     assert.throws(() => {
