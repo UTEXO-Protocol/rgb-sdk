@@ -265,6 +265,36 @@ test('a utexo wallet accepts its invoices, which rgb-lib decodes as signet', asy
   });
 });
 
+test('signet_custom is a network of its own: not signet, not utexo', async () => {
+  const owned = { recipientId: 'bcrt:utxob:owned', assetId: 'rgb:bfa' };
+  const { provider } = fixture({
+    network: 'signet_custom',
+    decoded: { ...owned, network: 'signet_custom' },
+  });
+  assert.equal((await provider.getInfo()).network, 'signet_custom');
+  const result = await provider.getReceivedMint({ invoice: INVOICE });
+  assert.equal(result.network, 'signet_custom');
+
+  for (const [network, invoiceNetwork] of [
+    ['signet_custom', 'signet'],
+    ['signet_custom', 'utexo'],
+    ['signet', 'signet_custom'],
+    ['utexo', 'signet_custom'],
+  ]) {
+    const other = fixture({
+      network,
+      decoded: { ...owned, network: invoiceNetwork },
+    });
+    await assert.rejects(other.provider.getReceivedMint({ invoice: INVOICE }), {
+      code: 'INVALID_PARAMS',
+    });
+    assert.equal(
+      other.calls.some((c) => c[0] === 'getReceivedMint'),
+      false
+    );
+  }
+});
+
 test('only { invoice } is accepted', async () => {
   const { provider, calls } = fixture();
   for (const args of [

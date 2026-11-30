@@ -59,6 +59,8 @@ const wallet = new UTEXOWallet({
 });
 ```
 
+For a custom signet, create the engine with `network: 'signet_custom'` and your own `indexerUrl` and `proxyEndpoint`: it has no default endpoints. It needs `@utexo/rgb-sdk-core` 1.0.0-beta.12 and `@utexo/rgb-sdk-rn` 1.0.0-beta.44 or `@utexo/rgb-sdk-web` 1.0.0-beta.17.
+
 The engine connects to the network by itself on the first online call. Engine-specific calls are typed too: with `RgbLibRn`, `wallet.exportBackupToFile()`, `wallet.burn()` or `wallet.goOnline()` are available with the engine's own signatures.
 
 `wallet.beginEnd` is the engine's own. On `RgbLibRn` (from 1.0.0-beta.44) and `RgbLibWeb` (from 1.0.0-beta.17), `beginEnd.listPendingVanillaTxs()` and `beginEnd.abortPendingVanillaTx(txid)` cancel a `sendBtcBegin` or `createUtxosBegin` that the user declined and release its BTC inputs, which `failTransfers()` does not do. Get the `txid` from the PSBT the begin returned, with `getPsbtTxid()` from `@utexo/rgb-sdk-core` (from 1.0.0-beta.12). Aborting does not invalidate a signed PSBT, so do not abort after an unclear `sendBtcEnd` or `createUtxosEnd` error.
