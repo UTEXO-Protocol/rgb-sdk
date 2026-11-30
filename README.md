@@ -17,13 +17,13 @@ The package has no React Native, Node or browser imports. It runs wherever its e
 ## Installation
 
 ```bash
-npm install @utexo/rgb-sdk @utexo/rgb-sdk-core@1.0.0-beta.11
+npm install @utexo/rgb-sdk @utexo/rgb-sdk-core@1.0.0-beta.12
 
 # React Native
-npm install @utexo/rgb-sdk-rn@1.0.0-beta.43
+npm install @utexo/rgb-sdk-rn@1.0.0-beta.44
 
 # Browser
-npm install @utexo/rgb-sdk-web@1.0.0-beta.16
+npm install @utexo/rgb-sdk-web@1.0.0-beta.17
 ```
 
 ## Quick start
@@ -101,7 +101,7 @@ Optional methods, present on the facade only when the engine has them:
 | `exportBackup()`                                            | yes        | yes                        |
 | `restoreBackup()`                                           | no         | yes                        |
 | `exportBackupToFile()`                                      | yes        | no                         |
-| `backupToVss()`, `restoreFromVss()`, `getVssBackupInfo()`   | no         | yes                        |
+| `backupToVss()`, `restoreFromVss()`, `getVssBackupInfo()`   | yes        | yes                        |
 | `shutdown()`, `reinit()`                                    | yes        | no                         |
 | `drainTo()`, `deleteTransfers()`                            | yes        | no                         |
 | `issueAssetCfa()`, `issueAssetUda()`                        | yes        | no                         |
@@ -110,7 +110,7 @@ Optional methods, present on the facade only when the engine has them:
 | `checkIndexerUrl()`, `goOnline()`                           | yes        | yes                        |
 | `rotateVanillaAddress()`                                    | yes        | no                         |
 
-On React Native a backup restores with `restoreBackupFromFile()` from `@utexo/rgb-sdk-rn`, before the wallet is created.
+On React Native a local backup restores with `restoreBackupFromFile()` from `@utexo/rgb-sdk-rn`, before the wallet is created. A VSS backup restores with `restoreFromVss()`, after `init()` and before the wallet connects. `RgbLibRn` uploads a VSS backup only when you call `backupToVss()`.
 
 ## Error handling
 
