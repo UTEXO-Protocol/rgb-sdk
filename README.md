@@ -17,13 +17,13 @@ The package has no React Native, Node or browser imports. It runs wherever its e
 ## Installation
 
 ```bash
-npm install @utexo/rgb-sdk @utexo/rgb-sdk-core@1.0.0-beta.11
+npm install @utexo/rgb-sdk @utexo/rgb-sdk-core@1.0.0-beta.12
 
 # React Native
-npm install @utexo/rgb-sdk-rn@1.0.0-beta.43
+npm install @utexo/rgb-sdk-rn@1.0.0-beta.44
 
 # Browser
-npm install @utexo/rgb-sdk-web@1.0.0-beta.16
+npm install @utexo/rgb-sdk-web@1.0.0-beta.17
 ```
 
 ## Quick start
@@ -59,7 +59,11 @@ const wallet = new UTEXOWallet({
 });
 ```
 
+For a custom signet, create the engine with `network: 'signet_custom'` and your own `indexerUrl` and `proxyEndpoint`: it has no default endpoints. It needs `@utexo/rgb-sdk-core` 1.0.0-beta.12 and `@utexo/rgb-sdk-rn` 1.0.0-beta.44 or `@utexo/rgb-sdk-web` 1.0.0-beta.17.
+
 The engine connects to the network by itself on the first online call. Engine-specific calls are typed too: with `RgbLibRn`, `wallet.exportBackupToFile()`, `wallet.burn()` or `wallet.goOnline()` are available with the engine's own signatures.
+
+`wallet.beginEnd` is the engine's own. On `RgbLibRn` (from 1.0.0-beta.44) and `RgbLibWeb` (from 1.0.0-beta.17), `beginEnd.listPendingVanillaTxs()` and `beginEnd.abortPendingVanillaTx(txid)` cancel a `sendBtcBegin` or `createUtxosBegin` that the user declined and release its BTC inputs, which `failTransfers()` does not do. Get the `txid` from the PSBT the begin returned, with `getPsbtTxid()` from `@utexo/rgb-sdk-core` (from 1.0.0-beta.12). Aborting does not invalidate a signed PSBT, so do not abort after an unclear `sendBtcEnd` or `createUtxosEnd` error.
 
 ## How it works
 
@@ -97,7 +101,7 @@ Optional methods, present on the facade only when the engine has them:
 | `exportBackup()`                                            | yes        | yes                        |
 | `restoreBackup()`                                           | no         | yes                        |
 | `exportBackupToFile()`                                      | yes        | no                         |
-| `backupToVss()`, `restoreFromVss()`, `getVssBackupInfo()`   | no         | yes                        |
+| `backupToVss()`, `restoreFromVss()`, `getVssBackupInfo()`   | yes        | yes                        |
 | `shutdown()`, `reinit()`                                    | yes        | no                         |
 | `drainTo()`, `deleteTransfers()`                            | yes        | no                         |
 | `issueAssetCfa()`, `issueAssetUda()`                        | yes        | no                         |
@@ -106,7 +110,7 @@ Optional methods, present on the facade only when the engine has them:
 | `checkIndexerUrl()`, `goOnline()`                           | yes        | yes                        |
 | `rotateVanillaAddress()`                                    | yes        | no                         |
 
-On React Native a backup restores with `restoreBackupFromFile()` from `@utexo/rgb-sdk-rn`, before the wallet is created.
+On React Native a local backup restores with `restoreBackupFromFile()` from `@utexo/rgb-sdk-rn`, before the wallet is created. A VSS backup restores with `restoreFromVss()`, after `init()` and before the wallet connects. `RgbLibRn` uploads a VSS backup only when you call `backupToVss()`.
 
 ## Error handling
 

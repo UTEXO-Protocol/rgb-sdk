@@ -162,6 +162,20 @@ wallet.burn = rgbLike.burn;
 // @ts-expect-error shared method is read-only
 wallet.getAddress = rgbLike.getAddress;
 
+// `beginEnd` keeps the engine's own type, with methods core does not require.
+interface CancelBegin {
+  abortPendingVanillaTx(txid: string): Promise<void>;
+}
+declare const cancelable: Omit<SharedWalletApi<void>, 'beginEnd'> & {
+  readonly beginEnd: NonNullable<SharedWalletApi<void>['beginEnd']> &
+    CancelBegin;
+};
+const withCancel = new UTEXOWallet({ engine: cancelable });
+void withCancel.beginEnd.abortPendingVanillaTx('txid');
+void withCancel.beginEnd.sendBtcBegin({ address: 'a', amount: 1, feeRate: 1 });
+// @ts-expect-error the base engine may have no beginEnd
+void new UTEXOWallet({ engine: bare }).beginEnd.sendBtcBegin;
+
 // ── Subclassing: not supported beyond adding members to a concrete facade ──
 
 class Named extends UTEXOWallet<typeof rgbLike> {
