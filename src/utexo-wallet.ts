@@ -33,8 +33,12 @@ import type {
 } from '@utexo/rgb-sdk-core';
 import { UTEXOWalletError } from './errors.js';
 
-/** Contract versions this facade accepts. */
-export const ACCEPTED_CONTRACT_VERSIONS = ['1'] as const;
+/**
+ * Contract versions this facade accepts. Version 2 has `bigint` RGB amounts,
+ * `onchainSendBatch` and `drainTo` with `destroyAssets: true`; a version 1
+ * engine is refused, since its amounts are numbers.
+ */
+export const ACCEPTED_CONTRACT_VERSIONS = ['2'] as const;
 
 /** Any engine that implements the shared contract. */
 // The unlock parameters are engine-specific; `any` lets each engine's own type through.
@@ -59,7 +63,8 @@ export const FORWARDED_EXTENSION_METHODS = [
   // BackupExportApi, BackupRestoreApi
   'exportBackup',
   'restoreBackup',
-  // WalletMaintenanceApi
+  // WalletMaintenanceApi. drainTo spends every UTXO and destroys the
+  // wallet's RGB assets; the engine refuses it without destroyAssets: true.
   'drainTo',
   'deleteTransfers',
   // BurnApi, ConsignmentApi
@@ -166,6 +171,7 @@ const SHARED_METHODS = [
   'failTransfers',
   'onchainReceive',
   'onchainSend',
+  'onchainSendBatch',
   'listTransfers',
   'listTransactions',
   'refresh',
@@ -433,6 +439,17 @@ class UTEXOWalletBase<E extends AnyEngine> {
     ...args: Parameters<E['onchainSend']>
   ): ReturnType<E['onchainSend']> {
     return forward(this.#engine, 'onchainSend', args);
+  }
+
+  /**
+   * Sends to several RGB invoices in one transaction. Invoices of the same
+   * asset go into one recipient map entry. Finish a `beginEnd` batch with
+   * `beginEnd.onchainSendBatchBegin` and `beginEnd.onchainSendEnd`.
+   */
+  onchainSendBatch(
+    ...args: Parameters<E['onchainSendBatch']>
+  ): ReturnType<E['onchainSendBatch']> {
+    return forward(this.#engine, 'onchainSendBatch', args);
   }
 
   // ── History ───────────────────────────────────────────────────────────────────

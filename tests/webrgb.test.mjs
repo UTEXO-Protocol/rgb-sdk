@@ -42,7 +42,7 @@ function fixture(options = {}) {
     listAssets: async () => ({
       nia: [{ assetId: 'rgb:a', name: 'Asset', ticker: 'A', precision: 0 }],
     }),
-    getAssetBalance: async () => ({ settled: 10, future: 10, spendable: 7 }),
+    getAssetBalance: async () => ({ settled: 10n, future: 10n, spendable: 7n }),
     refreshWallet: async () => {
       calls.push('refresh');
     },
@@ -53,14 +53,13 @@ function fixture(options = {}) {
         kind: 'ReceiveBlind',
         txid: 'tx',
         recipientId: 'utxob:receiver',
-        assignments: [{ type: 'Fungible', amount: 10 }],
-        amount: 10,
-        amountBaseUnits: '10',
+        assignments: [{ type: 'Fungible', amount: 10n }],
+        amount: 10n,
       },
     ],
     decodeRGBInvoice: async () => ({
       network: 'utexo',
-      assignment: { type: 'Fungible', amount: 10 },
+      assignment: { type: 'Fungible', amount: 10n },
       recipientId: 'utxob:receiver',
     }),
     // A wallet that cannot burn: burn methods stay out of getInfo().
@@ -395,13 +394,66 @@ test('native asset errors map to WebRGB and unsafe balances are rejected', async
     throw Object.assign(new Error('Missing asset'), { code: 'AssetNotFound' });
   };
   await assert.rejects(provider.blindReceive(), { code: 'ASSET_NOT_FOUND' });
-  wallet.getAssetBalance = async () => ({
-    spendable: Number.MAX_SAFE_INTEGER + 1,
+  for (const balance of [
+    { spendable: 2n ** 53n },
+    // Any field beyond 2^53 - 1, not only spendable: raw carries them all.
+    { settled: 2n ** 64n - 1n, future: 1n, spendable: 1n },
+  ]) {
+    wallet.getAssetBalance = async () => balance;
+    await assert.rejects(provider.getAssetBalance('rgb:a'), {
+      code: 'INTERNAL_ERROR',
+    });
+  }
+  assert.equal(provider.request, undefined);
+});
+
+test('engine bigint amounts reach WebRGB as exact numbers or decimal strings', async () => {
+  const { provider, wallet } = fixture({ sessionApproved: true });
+  const balance = await provider.getAssetBalance('rgb:a');
+  assert.deepEqual(balance, {
+    assetId: 'rgb:a',
+    balance: 7,
+    raw: { settled: 10, future: 10, spendable: 7 },
   });
-  await assert.rejects(provider.getAssetBalance('rgb:a'), {
+  assert.deepEqual(JSON.parse(JSON.stringify(balance)), balance);
+  const max = 2n ** 53n - 1n;
+  wallet.getAssetBalance = async () => ({
+    settled: max,
+    future: max,
+    spendable: max,
+  });
+  assert.equal(
+    (await provider.getAssetBalance('rgb:a')).balance,
+    Number.MAX_SAFE_INTEGER
+  );
+
+  const [small] = await provider.listTransfers();
+  assert.equal(small.amount, 10);
+  assert.equal(small.amountBaseUnits, '10');
+  wallet.listTransfers = async () => [
+    { idx: 1, status: 'Settled', kind: 'Send', amount: 2n ** 64n - 1n },
+  ];
+  const [huge] = await provider.listTransfers();
+  // Never rounded: no number beyond 2^53 - 1, the exact value as a string.
+  assert.equal(huge.amount, undefined);
+  assert.equal(huge.amountBaseUnits, '18446744073709551615');
+  assert.doesNotThrow(() => JSON.stringify(huge));
+
+  assert.equal((await provider.decodeRgbInvoice('rgb:x')).amount, 10);
+  wallet.decodeRGBInvoice = async () => ({
+    network: 'utexo',
+    assignment: { type: 'Fungible', amount: 2n ** 53n },
+    recipientId: 'utxob:receiver',
+  });
+  await assert.rejects(provider.decodeRgbInvoice('rgb:x'), {
     code: 'INTERNAL_ERROR',
   });
-  assert.equal(provider.request, undefined);
+  wallet.decodeRGBInvoice = async () => ({
+    network: 'utexo',
+    assignment: { type: 'Fungible', amount: 0n },
+    recipientId: 'utxob:receiver',
+  });
+  assert.equal((await provider.decodeRgbInvoice('rgb:x')).amount, null);
 });
 
 test('burn methods are regular provider methods, listed only when native burn works', async () => {

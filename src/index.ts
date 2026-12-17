@@ -38,4 +38,8 @@ export type {
   SharedEngineErrorCode,
   SharedWalletApi,
   EngineCapabilities,
+  AmountInput,
+  DrainToParams,
+  OnchainSendBatchRecipient,
+  OnchainSendBatchRequestModel,
 } from '@utexo/rgb-sdk-core';

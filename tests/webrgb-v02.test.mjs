@@ -96,7 +96,7 @@ function fixture({ approve = true, transfers, ...overrides } = {}) {
       kind: 'ReceiveBlind',
       status: 'WaitingCounterparty',
       recipientId: 'utxob:pending',
-      amount: 5,
+      amount: 5n,
     },
     {
       idx: 2,
@@ -176,7 +176,7 @@ function fixture({ approve = true, transfers, ...overrides } = {}) {
           rgbAllocations: [
             {
               assetId: 'rgb:a',
-              assignment: { type: 'Fungible', amount: 1 },
+              assignment: { type: 'Fungible', amount: 1n },
               settled: false,
             },
           ],
@@ -288,7 +288,11 @@ test('cancelReceive prompts, then fails only the waiting receive', async () => {
   assert.deepEqual(prompts[0].params, {
     recipientId: 'utxob:pending',
     kind: 'ReceiveBlind',
-    amount: 5,
+    // Exact decimal base units: hosts store and post the request as JSON.
+    amount: '5',
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(prompts[0].params)), {
+    ...prompts[0].params,
   });
   assert.deepEqual(calls, [
     ['failTransfers', { batchTransferIdx: 7, noAssetOnly: false }],

@@ -19,7 +19,7 @@ function unspent(colorable, allocations = 0, pendingBlinded = 0) {
     },
     rgbAllocations: Array.from({ length: allocations }, () => ({
       assetId: 'rgb:a',
-      assignment: { type: 'Fungible', amount: 1 },
+      assignment: { type: 'Fungible', amount: 1n },
       settled: true,
     })),
     pendingBlinded,
@@ -84,9 +84,9 @@ function fixture({ approve = true, ...overrides } = {}) {
         precision: 6,
         ticker: 'BUSD',
         timestamp: 1_700_000_000,
-        initialSupply: '18446744073709551615',
-        maxSupply: '18446744073709551615',
-        knownCirculatingSupply: '0',
+        initialSupply: 2n ** 64n - 1n,
+        maxSupply: 2n ** 64n - 1n,
+        knownCirculatingSupply: 0n,
       };
     },
     ...overrides,
@@ -253,7 +253,8 @@ test('getAssetMetadata keeps the initial supply as an exact decimal string', asy
   });
   assert.equal(prompts.length, 0);
   await assert.rejects(provider.getAssetMetadata(), { code: 'INVALID_PARAMS' });
-  for (const initialSupply of ['18446744073709551616', '01', 5, '-1']) {
+  // Core contract v2 supplies are bigint in the u64 range.
+  for (const initialSupply of [2n ** 64n, -1n, 5, '5']) {
     const broken = fixture({
       getAssetMetadata: async () => ({
         assetSchema: 'Nia',

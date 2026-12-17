@@ -15,6 +15,7 @@ import type {
   WalletBackupResponse,
   WalletTransfer,
 } from '@utexo/rgb-sdk-core';
+import type { RgbLibWeb } from '@utexo/rgb-sdk-web';
 
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
@@ -196,3 +197,47 @@ void Overriding;
 // @ts-expect-error TS2509: a generic subclass has no statically known base
 class GenericSub<E extends AnyEngine> extends UTEXOWallet<E> {}
 void GenericSub;
+
+// ── Core contract v2 ─────────────────────────────────────────────────────────
+
+// RGB amounts are bigint out and AmountInput in.
+assertType<
+  Equal<
+    Awaited<ReturnType<typeof wallet.getAssetBalance>>['spendable'],
+    bigint | undefined
+  >
+>(true);
+void wallet.issueAssetNia({
+  ticker: 'T',
+  name: 'T',
+  precision: 0,
+  amounts: [1, 2n, '18446744073709551615'],
+});
+// Batch send is shared: every engine has it.
+void plain.onchainSendBatch({
+  recipients: [{ invoice: 'rgb:a', amount: 2n ** 60n }, { invoice: 'rgb:b' }],
+  feeRate: 2,
+});
+
+// The real web engine, through the facade.
+declare const web: RgbLibWeb;
+const overWeb = new UTEXOWallet({ engine: web });
+void overWeb.drainTo({ address: 'bcrt1q', destroyAssets: true });
+// @ts-expect-error drainTo destroys the RGB assets: destroyAssets: true is required
+void overWeb.drainTo({ address: 'bcrt1q' });
+// @ts-expect-error only the literal true
+void overWeb.drainTo({ address: 'bcrt1q', destroyAssets: false });
+void overWeb.deleteTransfers({ noAssetOnly: true });
+void overWeb.beginEnd.drainToBegin({ address: 'a', destroyAssets: true });
+void overWeb.beginEnd.drainToEnd({ signedPsbt: 'p' });
+void overWeb.beginEnd.onchainSendBatchBegin({ recipients: [{ invoice: 'i' }] });
+// @ts-expect-error removed from the web engine: use drainTo
+void overWeb.drainWalletTo;
+// @ts-expect-error removed from the web engine: use deleteTransfers
+void overWeb.deleteFailedTransfers;
+assertType<
+  Equal<
+    Awaited<ReturnType<typeof overWeb.getBtcBalance>>['vanilla']['settled'],
+    number
+  >
+>(true);

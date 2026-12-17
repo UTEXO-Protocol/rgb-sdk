@@ -11,7 +11,7 @@ export function createFakeEngine(extra = {}) {
   const calls = [];
   const engine = {
     protocol: 'RGB_L1',
-    contractVersion: '1',
+    contractVersion: '2',
     capabilities: {
       canSignTransactions: true,
       psbtSigning: false,

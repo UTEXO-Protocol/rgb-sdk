@@ -45,13 +45,19 @@ function u64(value: string): boolean {
   return DECIMAL.test(value) && BigInt(value) <= U64_MAX;
 }
 
+/** The engine's RGB amount: a `bigint` in the u64 range (core contract v2). */
+function u64Amount(value: unknown): value is bigint {
+  return typeof value === 'bigint' && value >= 0n && value <= U64_MAX;
+}
+
 /** Checks the engine result has the public commitment shape. */
 function commitment(mint: ReceivedMint): ReceivedMint {
   if (
     (mint.assetId !== undefined && !ASSET_ID.test(mint.assetId)) ||
     !HEX64.test(mint.opid) ||
     !HEX64.test(mint.lockId) ||
-    ![mint.amount, mint.beforeBlock, mint.evmChainId].every(u64) ||
+    !u64Amount(mint.amount) ||
+    ![mint.beforeBlock, mint.evmChainId].every(u64) ||
     !ADDRESS.test(mint.bridgeContract.toLowerCase())
   ) {
     throw new WebRgbError(
@@ -198,7 +204,8 @@ export async function getReceivedMint(
     ...(txid ? { txid } : {}),
     opid: checked.opid,
     lockId: checked.lockId,
-    amount: checked.amount,
+    // WebRGB sends it as an exact decimal string, never a JS number.
+    amount: checked.amount.toString(),
     beforeBlock: checked.beforeBlock,
     evmChainId: checked.evmChainId,
     bridgeContract: checked.bridgeContract,
