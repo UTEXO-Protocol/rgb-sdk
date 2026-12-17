@@ -39,6 +39,10 @@ function createWallet() {
       network: 'utexo',
       dataDir: 'extension',
       keys: { getMnemonic: readMnemonic },
+      // reuseAddresses / reuseColoredAddresses left out: the engine adopts
+      // the values the wallet was created with (a new wallet: false), so
+      // wallets from earlier releases open unchanged. Pass one only to
+      // require it: a different stored value is WALLET_SETTING_MISMATCH.
     }),
   });
 }

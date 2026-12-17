@@ -26,7 +26,7 @@ npm install @utexo/rgb-sdk-rn
 npm install @utexo/rgb-sdk-web
 ```
 
-This version needs engine contract 2: the `@utexo/rgb-sdk-core`, `@utexo/rgb-sdk-rn` and `@utexo/rgb-sdk-web` releases aligned with rgb-lib 0.3.0-beta.8. Engines of contract 1 are refused with `ENGINE_CONTRACT_MISMATCH`. See [CHANGELOG.md](CHANGELOG.md) for the migration.
+This version needs engine contract 2, aligned with rgb-lib 0.3.0-beta.8: `@utexo/rgb-sdk-core` `^1.0.0-beta.13` with `@utexo/rgb-sdk-rn` `^1.0.0-beta.46` or `@utexo/rgb-sdk-web` `^1.0.0-beta.21`. Earlier engines implement contract 1 and are refused with `ENGINE_CONTRACT_MISMATCH`. See [CHANGELOG.md](CHANGELOG.md) for the migration.
 
 ## Quick start
 
@@ -65,7 +65,7 @@ For a custom signet, create the engine with `network: 'signet_custom'` and your 
 
 The engine connects to the network by itself on the first online call. Engine-specific calls are typed too: with `RgbLibRn`, `wallet.exportBackupToFile()`, `wallet.burn()` or `wallet.goOnline()` are available with the engine's own signatures.
 
-`wallet.beginEnd` is the engine's own. With contract 2 it also has `drainToBegin()` / `drainToEnd()` and `onchainSendBatchBegin()`, which `onchainSendEnd()` finishes. On `RgbLibRn` and `RgbLibWeb`, `beginEnd.listPendingVanillaTxs()` and `beginEnd.abortPendingVanillaTx(txid)` cancel a `sendBtcBegin` or `createUtxosBegin` that the user declined and release its BTC inputs, which `failTransfers()` does not do. Get the `txid` from the PSBT the begin returned, with `getPsbtTxid()` from `@utexo/rgb-sdk-core` (from 1.0.0-beta.12). Aborting does not invalidate a signed PSBT, so do not abort after an unclear `sendBtcEnd` or `createUtxosEnd` error.
+`wallet.beginEnd` is the engine's own. With contract 2 it also has `drainToBegin()` / `drainToEnd()` and `onchainSendBatchBegin()`. `onchainSendBegin()` and `onchainSendBatchBegin()` return `{ psbt, batchTransferIdx }`, and `onchainSendEnd()` finishes both; to abandon one, `failTransfers({ batchTransferIdx })`. On `RgbLibRn` and `RgbLibWeb`, `beginEnd.listPendingVanillaTxs()` and `beginEnd.abortPendingVanillaTx(txid)` cancel a `sendBtcBegin`, `createUtxosBegin` or `drainToBegin` that the user declined and release its inputs, which `failTransfers()` does not do. Get the `txid` from the PSBT the begin returned, with `getPsbtTxid()` from `@utexo/rgb-sdk-core` (from 1.0.0-beta.12). Aborting does not invalidate a signed PSBT, so do not abort after an unclear `sendBtcEnd` or `createUtxosEnd` error.
 
 ## How it works
 
@@ -90,7 +90,7 @@ Every engine has these methods, with the same names and types:
 
 Amounts are in the asset's smallest units, fee rates in sat/vB.
 
-RGB amounts are u64, as in rgb-lib. Results carry them as `bigint` (balances, supplies, transfer and assignment amounts); inputs take `AmountInput`, a safe-integer `number`, a `bigint` or a decimal string. A value outside 0..2^64 - 1 rejects with `INVALID_AMOUNT` before the engine is called. Bitcoin amounts in sats stay `number`. `JSON.stringify` throws on a `bigint`: convert amounts yourself (`amount.toString()`) before you store or send them as JSON.
+RGB amounts are u64, as in rgb-lib. Results carry them as `bigint` (balances, supplies, transfer and assignment amounts); inputs take `AmountInput`, a safe-integer `number`, a `bigint` or a decimal string. The engine rejects a value outside 0..2^64 - 1 with `INVALID_AMOUNT` before it calls rgb-lib; the facade passes amounts through unchanged. Bitcoin amounts in sats stay `number`. `JSON.stringify` throws on a `bigint`: convert amounts yourself (`amount.toString()`) before you store or send them as JSON.
 
 ```ts
 const { spendable } = await wallet.getAssetBalance(assetId); // bigint
@@ -160,6 +160,8 @@ The facade's own errors are `UTEXOWalletError`:
 | `UNSUPPORTED_CAPABILITY`   | A burn on a wallet that cannot burn, for example a watch-only wallet                  |
 
 The engine's README lists its error codes.
+
+`WALLET_SETTING_MISMATCH` means a setting passed when opening or restoring differs from the one the wallet was created with; rgb-lib fixes some at creation, such as `reuseAddresses` and `reuseColoredAddresses`. The error has `setting`, `expected` and `provided`. Leave those options out to open a wallet with its stored values. An engine may wrap the error (for example in a restore error), so look it up with `findWalletSettingMismatch(error)`, which also searches the `cause` chain.
 
 ## WebRGB for dApps
 
