@@ -185,14 +185,16 @@ describe('UTEXOWallet over RgbLibWeb (contract v2)', () => {
       assert.equal(names().slice(before).includes('sendBegin'), false);
     });
 
-    it('beginEnd.onchainSendBatchBegin returns the PSBT; onchainSendEnd ends it', async () => {
+    it('beginEnd.onchainSendBatchBegin returns { psbt, batchTransferIdx }; onchainSendEnd ends it', async () => {
       const { wallet, names } = await ready({ invoice });
-      const psbt = await wallet.beginEnd.onchainSendBatchBegin({
+      const begun = await wallet.beginEnd.onchainSendBatchBegin({
         recipients: [{ invoice: 'rgb:a', amount: 1 }],
       });
-      assert.equal(psbt, 'psbt-send');
+      assert.deepEqual(begun, { psbt: 'psbt-send', batchTransferIdx: 9 });
       assert.equal(names().includes('sendEnd'), false);
-      const sent = await wallet.beginEnd.onchainSendEnd({ signedPsbt: psbt });
+      const sent = await wallet.beginEnd.onchainSendEnd({
+        signedPsbt: begun.psbt,
+      });
       assert.equal(sent.txid, TXID);
     });
   });

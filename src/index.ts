@@ -27,11 +27,25 @@ export type {
 export { UTEXOWalletError } from './errors.js';
 export type { UTEXOWalletErrorCode } from './errors.js';
 
-// Re-exported so apps need not import core for the common checks.
+// Re-exported so apps need not import core for the common checks, and so
+// every type in the facade's v2 signatures comes from one package.
 export {
   isEngineError,
   assertEngineContract,
   EngineContractError,
+  // Amounts (contract v2): bigint out, AmountInput in.
+  InvalidAmountError,
+  normalizeAmount,
+  U64_MAX,
+  // WALLET_SETTING_MISMATCH: the error, also inside a wrapping error's cause.
+  findWalletSettingMismatch,
+  // rgb-lib's invoice and send limits, as the engines check them.
+  InvalidParamsError,
+  validateTransportEndpoints,
+  validateReceiveExpiration,
+  validateSendExpiration,
+  MAX_TRANSPORT_ENDPOINTS,
+  MAX_EXPIRATION_SECONDS,
 } from '@utexo/rgb-sdk-core';
 export type {
   EngineError,
@@ -39,7 +53,21 @@ export type {
   SharedWalletApi,
   EngineCapabilities,
   AmountInput,
+  Balance,
+  AssetBalance,
+  BtcBalance,
+  SatBalance,
   DrainToParams,
+  DrainToEndParams,
   OnchainSendBatchRecipient,
   OnchainSendBatchRequestModel,
+  OnchainSendBeginResult,
+  OnchainSendResponse,
+  RefreshOptions,
+  RefreshFilter,
+  RefreshFilterStatus,
+  RefreshTransfersResult,
+  WalletSettingMismatchError,
+  AddressReuseOptions,
+  SendExpirationContext,
 } from '@utexo/rgb-sdk-core';

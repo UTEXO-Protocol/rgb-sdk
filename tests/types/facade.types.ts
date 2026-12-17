@@ -16,6 +16,13 @@ import type {
   WalletTransfer,
 } from '@utexo/rgb-sdk-core';
 import type { RgbLibWeb } from '@utexo/rgb-sdk-web';
+import { findWalletSettingMismatch } from '../../src/index.js';
+import type {
+  OnchainSendBeginResult,
+  RefreshFilterStatus,
+  SharedEngineErrorCode,
+  WalletSettingMismatchError,
+} from '../../src/index.js';
 
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
@@ -241,3 +248,49 @@ assertType<
     number
   >
 >(true);
+
+// Send begins return the PSBT and the batch transfer to fail if abandoned.
+assertType<
+  Equal<
+    Awaited<ReturnType<typeof overWeb.beginEnd.onchainSendBatchBegin>>,
+    OnchainSendBeginResult
+  >
+>(true);
+assertType<
+  Equal<OnchainSendBeginResult, { psbt: string; batchTransferIdx: number }>
+>(true);
+void plain.onchainSendBatch({
+  recipients: [{ invoice: 'rgb:a' }],
+  // @ts-expect-error a batch send always syncs: no skipSync
+  skipSync: true,
+});
+
+// The refresh filter takes rgb-lib's four statuses.
+assertType<
+  Equal<
+    RefreshFilterStatus,
+    | 'WaitingCounterparty'
+    | 'WaitingSafeHeight'
+    | 'WaitingBroadcast'
+    | 'WaitingConfirmations'
+  >
+>(true);
+void overWeb.refresh({
+  filter: [
+    { status: 'WaitingSafeHeight', incoming: true },
+    { status: 'WaitingBroadcast', incoming: false },
+  ],
+});
+// @ts-expect-error Settled is not a refresh filter status
+void overWeb.refresh({ filter: [{ status: 'Settled', incoming: true }] });
+
+// WALLET_SETTING_MISMATCH is a shared code with its setting.
+assertType<
+  'WALLET_SETTING_MISMATCH' extends SharedEngineErrorCode ? true : false
+>(true);
+declare const caught: unknown;
+const mismatch = findWalletSettingMismatch(caught);
+assertType<Equal<typeof mismatch, WalletSettingMismatchError | undefined>>(
+  true
+);
+void mismatch?.setting;
