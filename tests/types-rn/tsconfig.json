@@ -1,0 +1,12 @@
+{
+  // React Native apps resolve packages as a bundler does (Metro,
+  // @react-native/typescript-config). @utexo/rgb-sdk-rn's declarations use
+  // extensionless relative imports, which NodeNext (../../tsconfig.json)
+  // cannot follow: there RgbLibRn would be `any` and nothing checked.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler"
+  },
+  "include": ["."]
+}
