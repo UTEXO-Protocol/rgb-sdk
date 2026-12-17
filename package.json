@@ -27,7 +27,7 @@
     "clean": "rm -rf lib",
     "build": "rm -rf lib && tsc -p tsconfig.build.json",
     "prepare": "npm run build",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tests/types-rn/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && node tests/types-rn/check.mjs",
     "lint": "eslint \"**/*.{js,mjs,cjs,ts,tsx}\"",
     "prettier": "prettier --write \"**/*.{js,mjs,cjs,ts,tsx}\"",
     "test:unit": "npm run build && node --import ./tests/support/register-rn-stub.mjs --test tests/*.test.mjs",

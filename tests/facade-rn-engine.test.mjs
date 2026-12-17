@@ -19,6 +19,7 @@ try {
   ({ RgbLibRn } = await import('@utexo/rgb-sdk-rn'));
 } catch (error) {
   if (error?.code !== 'ERR_MODULE_NOT_FOUND') throw error;
+  console.warn('SKIPPED facade-rn-engine: @utexo/rgb-sdk-rn is not installed');
 }
 
 const U64_MAX = 2n ** 64n - 1n;
