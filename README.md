@@ -17,14 +17,16 @@ The package has no React Native, Node or browser imports. It runs wherever its e
 ## Installation
 
 ```bash
-npm install @utexo/rgb-sdk @utexo/rgb-sdk-core@1.0.0-beta.12
+npm install @utexo/rgb-sdk @utexo/rgb-sdk-core
 
 # React Native
-npm install @utexo/rgb-sdk-rn@1.0.0-beta.44
+npm install @utexo/rgb-sdk-rn
 
 # Browser
-npm install @utexo/rgb-sdk-web@1.0.0-beta.17
+npm install @utexo/rgb-sdk-web
 ```
+
+This version needs engine contract 2, aligned with rgb-lib 0.3.0-beta.8: `@utexo/rgb-sdk-core` `^1.0.0-beta.13` with `@utexo/rgb-sdk-rn` `^1.0.0-beta.46` or `@utexo/rgb-sdk-web` `^1.0.0-beta.21`. Earlier engines implement contract 1 and are refused with `ENGINE_CONTRACT_MISMATCH`. See [CHANGELOG.md](CHANGELOG.md) for the migration.
 
 ## Quick start
 
@@ -59,16 +61,16 @@ const wallet = new UTEXOWallet({
 });
 ```
 
-For a custom signet, create the engine with `network: 'signet_custom'` and your own `indexerUrl` and `proxyEndpoint`: it has no default endpoints. It needs `@utexo/rgb-sdk-core` 1.0.0-beta.12 and `@utexo/rgb-sdk-rn` 1.0.0-beta.44 or `@utexo/rgb-sdk-web` 1.0.0-beta.17.
+For a custom signet, create the engine with `network: 'signet_custom'` and your own `indexerUrl` and `proxyEndpoint`: it has no default endpoints.
 
 The engine connects to the network by itself on the first online call. Engine-specific calls are typed too: with `RgbLibRn`, `wallet.exportBackupToFile()`, `wallet.burn()` or `wallet.goOnline()` are available with the engine's own signatures.
 
-`wallet.beginEnd` is the engine's own. On `RgbLibRn` (from 1.0.0-beta.44) and `RgbLibWeb` (from 1.0.0-beta.17), `beginEnd.listPendingVanillaTxs()` and `beginEnd.abortPendingVanillaTx(txid)` cancel a `sendBtcBegin` or `createUtxosBegin` that the user declined and release its BTC inputs, which `failTransfers()` does not do. Get the `txid` from the PSBT the begin returned, with `getPsbtTxid()` from `@utexo/rgb-sdk-core` (from 1.0.0-beta.12). Aborting does not invalidate a signed PSBT, so do not abort after an unclear `sendBtcEnd` or `createUtxosEnd` error.
+`wallet.beginEnd` is the engine's own. With contract 2 it also has `drainToBegin()` / `drainToEnd()` and `onchainSendBatchBegin()`. `onchainSendBegin()` and `onchainSendBatchBegin()` return `{ psbt, batchTransferIdx }`, and `onchainSendEnd()` finishes both; to abandon one, `failTransfers({ batchTransferIdx })`. On `RgbLibRn` and `RgbLibWeb`, `beginEnd.listPendingVanillaTxs()` and `beginEnd.abortPendingVanillaTx(txid)` cancel a `sendBtcBegin`, `createUtxosBegin` or `drainToBegin` that the user declined and release its inputs, which `failTransfers()` does not do. Get the `txid` from the PSBT the begin returned, with `getPsbtTxid()` from `@utexo/rgb-sdk-core` (from 1.0.0-beta.12). Aborting does not invalidate a signed PSBT, so do not abort after an unclear `sendBtcEnd` or `createUtxosEnd` error.
 
 ## How it works
 
 - **The app creates the engine.** `UTEXOWallet` has no factory and no engine dependency, so you only bundle the engine you use.
-- **Contract check.** The constructor throws `ENGINE_CONTRACT_MISMATCH` if the engine does not implement the shared contract version this facade supports. It makes no engine call and opens no session.
+- **Contract check.** The constructor throws `ENGINE_CONTRACT_MISMATCH` if the engine does not implement the shared contract version this facade supports (`'2'`, `ACCEPTED_CONTRACT_VERSIONS`). It makes no engine call and opens no session.
 - **Shared API.** Every shared method forwards to the engine and returns its result or error unchanged, with the engine's own types.
 - **Extensions.** Optional engine methods (backup, burn, consignments, message signing and others) appear on the facade only if the engine has them. Anything else is on `wallet.engine`.
 - **One owner.** The facade owns the engine session: do not call `init()` or `destroy()` on `wallet.engine` yourself.
@@ -77,38 +79,55 @@ The engine connects to the network by itself on the first online call. Engine-sp
 
 Every engine has these methods, with the same names and types:
 
-| Group     | Methods                                                                                                    |
-| --------- | ---------------------------------------------------------------------------------------------------------- |
-| Lifecycle | `init()`, `unlock()`, `destroy()`, `isDisposed()`                                                          |
-| Network   | `getNetwork()`, `getNetworkInfo()`, `getWalletIdentity()`, `estimateFeeRate()`                             |
-| Bitcoin   | `getAddress()`, `getBtcBalance()`, `listUnspents()`, `createUtxos()`, `sendBtc()`                          |
-| Assets    | `listAssets()`, `getAssetBalance()`, `issueAssetNia()`, `issueAssetIfa()`, `inflate()`                     |
-| Invoices  | `onchainReceive()`, `witnessReceive()`, `blindReceive()`, `decodeRGBInvoice()`, `onchainSend()`            |
-| Transfers | `listTransfers()`, `listTransactions()`, `refresh()`, `refreshWallet()`, `syncWallet()`, `failTransfers()` |
+| Group     | Methods                                                                                                               |
+| --------- | --------------------------------------------------------------------------------------------------------------------- |
+| Lifecycle | `init()`, `unlock()`, `destroy()`, `isDisposed()`                                                                     |
+| Network   | `getNetwork()`, `getNetworkInfo()`, `getWalletIdentity()`, `estimateFeeRate()`                                        |
+| Bitcoin   | `getAddress()`, `getBtcBalance()`, `listUnspents()`, `createUtxos()`, `sendBtc()`                                     |
+| Assets    | `listAssets()`, `getAssetBalance()`, `issueAssetNia()`, `issueAssetIfa()`, `inflate()`                                |
+| Invoices  | `onchainReceive()`, `witnessReceive()`, `blindReceive()`, `decodeRGBInvoice()`, `onchainSend()`, `onchainSendBatch()` |
+| Transfers | `listTransfers()`, `listTransactions()`, `refresh()`, `refreshWallet()`, `syncWallet()`, `failTransfers()`            |
 
 Amounts are in the asset's smallest units, fee rates in sat/vB.
+
+RGB amounts are u64, as in rgb-lib. Results carry them as `bigint` (balances, supplies, transfer and assignment amounts); inputs take `AmountInput`, a safe-integer `number`, a `bigint` or a decimal string. The engine rejects a value outside 0..2^64 - 1 with `INVALID_AMOUNT` before it calls rgb-lib; the facade passes amounts through unchanged. Bitcoin amounts in sats stay `number`. `JSON.stringify` throws on a `bigint`: convert amounts yourself (`amount.toString()`) before you store or send them as JSON.
+
+```ts
+const { spendable } = await wallet.getAssetBalance(assetId); // bigint
+await wallet.onchainSendBatch({
+  recipients: [
+    { invoice: invoiceA, amount: 10n ** 18n },
+    { invoice: invoiceB, amount: '5' },
+  ],
+  feeRate: 2,
+});
+```
+
+`onchainSendBatch()` pays several invoices in one transaction; invoices of the same asset share one recipient map entry.
 
 ## Engine extensions
 
 Optional methods, present on the facade only when the engine has them:
 
-| Methods                                                     | `RgbLibRn` | `RgbLibWeb`                |
-| ----------------------------------------------------------- | ---------- | -------------------------- |
-| `burn()`, `getBfaCapabilities()`                            | yes        | yes                        |
-| `getConsignment()`                                          | yes        | yes                        |
-| `getConsignmentPath()`                                      | yes        | no                         |
-| `getReceivedMint()`                                         | yes        | yes                        |
-| `exportBackup()`                                            | yes        | yes                        |
-| `restoreBackup()`                                           | no         | yes                        |
-| `exportBackupToFile()`                                      | yes        | no                         |
-| `backupToVss()`, `restoreFromVss()`, `getVssBackupInfo()`   | yes        | yes                        |
-| `shutdown()`, `reinit()`                                    | yes        | no                         |
-| `drainTo()`, `deleteTransfers()`                            | yes        | no                         |
-| `issueAssetCfa()`, `issueAssetUda()`                        | yes        | no                         |
-| `getAssetMetadata()`                                        | yes        | yes                        |
-| `listTransfersByTxid()`, `listTransactionsByTxid()`         | yes        | no                         |
-| `checkIndexerUrl()`, `goOnline()`                           | yes        | yes                        |
-| `rotateVanillaAddress()`                                    | yes        | no                         |
+| Methods                                                   | `RgbLibRn` | `RgbLibWeb` |
+| --------------------------------------------------------- | ---------- | ----------- |
+| `burn()`, `getBfaCapabilities()`                          | yes        | yes         |
+| `getConsignment()`                                        | yes        | yes         |
+| `getConsignmentPath()`                                    | yes        | no          |
+| `getReceivedMint()`                                       | yes        | yes         |
+| `exportBackup()`                                          | yes        | yes         |
+| `restoreBackup()`                                         | no         | yes         |
+| `exportBackupToFile()`                                    | yes        | no          |
+| `backupToVss()`, `restoreFromVss()`, `getVssBackupInfo()` | yes        | yes         |
+| `shutdown()`, `reinit()`                                  | yes        | no          |
+| `drainTo()`, `deleteTransfers()`                          | yes        | yes         |
+| `issueAssetCfa()`, `issueAssetUda()`                      | yes        | no          |
+| `getAssetMetadata()`                                      | yes        | yes         |
+| `listTransfersByTxid()`, `listTransactionsByTxid()`       | yes        | no          |
+| `checkIndexerUrl()`, `goOnline()`                         | yes        | yes         |
+| `rotateVanillaAddress()`                                  | yes        | no          |
+
+`drainTo({ address, feeRate?, destroyAssets: true })` spends **every** UTXO of the wallet, colored ones included, as rgb-lib does: the wallet's RGB assets are destroyed for good. Without `destroyAssets: true` it rejects with `INVALID_PARAMS` before anything else. To move bitcoin only, use `sendBtc()`.
 
 On React Native a local backup restores with `restoreBackupFromFile()` from `@utexo/rgb-sdk-rn`, before the wallet is created. A VSS backup restores with `restoreFromVss()`, after `init()` and before the wallet connects. `RgbLibRn` uploads a VSS backup only when you call `backupToVss()`.
 
@@ -134,13 +153,15 @@ try {
 
 The facade's own errors are `UTEXOWalletError`:
 
-| Code                       | When                                                                      |
-| -------------------------- | ------------------------------------------------------------------------- |
-| `INVALID_CONFIG`           | `new UTEXOWallet()` without an engine, or with one missing shared methods |
-| `ENGINE_CONTRACT_MISMATCH` | The engine implements another contract version (`EngineContractError`)    |
-| `UNSUPPORTED_CAPABILITY`   | A burn on a wallet that cannot burn, for example a watch-only wallet      |
+| Code                       | When                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------- |
+| `INVALID_CONFIG`           | `new UTEXOWallet()` without an engine, or with one missing shared methods             |
+| `ENGINE_CONTRACT_MISMATCH` | The engine implements another contract version, for example 1 (`EngineContractError`) |
+| `UNSUPPORTED_CAPABILITY`   | A burn on a wallet that cannot burn, for example a watch-only wallet                  |
 
 The engine's README lists its error codes.
+
+`WALLET_SETTING_MISMATCH` means a setting passed when opening or restoring differs from the one the wallet was created with; rgb-lib fixes some at creation, such as `reuseAddresses` and `reuseColoredAddresses`. The error has `setting`, `expected` and `provided`. Leave those options out to open a wallet with its stored values. An engine may wrap the error (for example in a restore error), so look it up with `findWalletSettingMismatch(error)`, which also searches the `cause` chain.
 
 ## WebRGB for dApps
 
@@ -190,6 +211,7 @@ const provider = new WebRgbProvider(wallet, {
 - `cancelReceive(recipientId)` is listed when the engine has `failTransfers()`. It cancels only a receive this wallet created that still waits for the sender, after asking the user; an unknown, moving or finished receive resolves `{ cancelled: false }` with no prompt.
 - `signPsbt(psbt)` is listed when the engine has `psbt` signing and `listUnspents()` (`RgbLibWeb` and `RgbLibRn` with keys). It signs first, which changes nothing in the wallet, to learn which inputs are the wallet's. A PSBT with none rejects with `INVALID_PARAMS`, and one whose signed input holds an RGB allocation, settled or pending, rejects with `UNSAFE_PSBT`; both happen before the prompt. The prompt shows the outputs (address, script, amount), the fee when every input carries `witness_utxo`, and the input indexes. rgb-lib finalizes every input it fully signs, so the returned PSBT is finalized even with `finalize: false`.
 - `on('transferReceived' | 'transferSettled', listener)` reads the local transfer list every `eventPollMs` (default 10 s) while a listener is attached and the session is enabled. `transferReceived` fires when a receive leaves `WaitingCounterparty`, `transferSettled` when a transfer reaches `Settled`. `revoke()` drops the listeners.
+- The WebRGB 0.2 wire carries amounts as JS numbers and decimal strings, never `bigint`, so results stay JSON-safe. The provider converts the engine's `bigint` amounts exactly and never rounds: `getAssetBalance` rejects with `INTERNAL_ERROR` when any balance field is beyond 2^53 - 1, and `raw` holds the balance fields as numbers; `listTransfers` omits `amount` beyond 2^53 - 1 and always sets `amountBaseUnits`, the exact decimal string; `decodeRgbInvoice` rejects an amount beyond 2^53 - 1 with `INTERNAL_ERROR`; `getAssetMetadata().issuedSupply` and `getReceivedMint().amount` are decimal strings. The `cancelReceive` prompt shows `amount` as a decimal string, as `burnAsset` does. `BurnOperations` journals the burn amount as a decimal string.
 - `signMessage('')` rejects with `INVALID_PARAMS`.
 - A receive with no free allocation slot rejects with `NO_AVAILABLE_UTXOS`: offer `createUtxos` or `witnessReceive`.
 - A receive naming an asset the wallet does not know rejects with `ASSET_NOT_FOUND` before the prompt: request an any-asset invoice to receive it for the first time.

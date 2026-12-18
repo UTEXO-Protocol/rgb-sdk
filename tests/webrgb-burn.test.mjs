@@ -126,8 +126,11 @@ test('u64 burn precision and the destination commitment never use JS numbers', a
   const params = nativeParams(args().amount);
   assert.match(params.burnRecipient, /^[0-9a-f]{64}$/);
   validateBurnParams(params);
-  for (const amount of ['18446744073709551616', 1, '01', '0', '-1'])
+  for (const amount of ['18446744073709551616', 0, '01', '0', '-1', 2 ** 53])
     assert.throws(() => validateBurnParams({ ...params, amount }));
+  // Core takes any AmountInput; the WebRGB request below takes only strings.
+  for (const amount of [1, 1n, 2n ** 64n - 1n])
+    validateBurnParams({ ...params, amount });
   assert.throws(() => validateBurnParams({ ...params, feeRate: 1.5 }));
   for (const amount of ['18446744073709551616', 1, '01', '0', '-1', '1e3']) {
     const f = fixture();
@@ -448,6 +451,25 @@ test('BurnOperations refuses a wallet without burn before writing a record', asy
   );
   assert.deepEqual(await f.operations.records(), []);
   assert.equal(f.calls.length, 0);
+});
+test('the journal stores any AmountInput as an exact decimal string', async () => {
+  for (const [amount, stored] of [
+    [2n ** 64n - 1n, '18446744073709551615'],
+    [7, '7'],
+    ['42', '42'],
+  ]) {
+    const f = fixture();
+    const record = await f.operations.execute(
+      { ...nativeParams(), amount },
+      metadata(),
+      () => {}
+    );
+    assert.equal(record.params.amount, stored);
+    assert.equal(f.calls[0].amount, stored);
+    const [saved] = await f.store.readAll();
+    // A JSON store (chrome.storage, localStorage) can keep the record.
+    assert.deepEqual(JSON.parse(JSON.stringify(saved)), saved);
+  }
 });
 const pendingRecord = () => ({
   id: 'pending-id',

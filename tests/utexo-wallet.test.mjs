@@ -57,7 +57,8 @@ describe('construction', () => {
 
   it('checks the contract before anything else touches the engine', () => {
     const touched = [];
-    const engine = new Proxy(createFakeEngine({ contractVersion: '2' }), {
+    // A contract 1 engine (number amounts) is refused.
+    const engine = new Proxy(createFakeEngine({ contractVersion: '1' }), {
       get(target, key, receiver) {
         touched.push(key);
         return Reflect.get(target, key, receiver);
@@ -206,7 +207,7 @@ describe('engine properties', () => {
     const engine = createFakeEngine({ protocol: 'RGB_LN', psbt });
     const wallet = new UTEXOWallet({ engine });
     assert.equal(wallet.protocol, 'RGB_LN');
-    assert.equal(wallet.contractVersion, '1');
+    assert.equal(wallet.contractVersion, '2');
     assert.equal(wallet.psbt, psbt);
     assert.equal(wallet.beginEnd, undefined);
     assert.equal(wallet.engine, engine);

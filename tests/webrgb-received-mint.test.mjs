@@ -7,7 +7,8 @@ const ANY_INVOICE = 'rgb:~/~/bcrt:utxob:any?expiry=4102444800';
 const MINT = {
   opid: 'a'.repeat(64),
   lockId: 'b'.repeat(64),
-  amount: '18446744073709551615',
+  // Core contract v2: the RGB amount is a bigint, the EVM values strings.
+  amount: 2n ** 64n - 1n,
   beforeBlock: '9007199254740993',
   evmChainId: '42161',
   bridgeContract: `0x${'C'.repeat(40)}`,
@@ -55,7 +56,7 @@ function fixture({
           invoice === ANY_INVOICE ? 'bcrt:utxob:any' : 'bcrt:utxob:owned',
         assetId: invoice === ANY_INVOICE ? undefined : 'rgb:bfa',
         expirationTimestamp: 4102444800,
-        assignment: { type: 'Fungible', amount: 10 },
+        assignment: { type: 'Fungible', amount: 10n },
       },
     getBfaCapabilities: async () => ({ burn: false, consignment: false }),
     burn: async () => {
@@ -114,6 +115,8 @@ test('returns the commitment bound to the owned invoice, without a prompt', asyn
     network: 'regtest',
     txid: 'f'.repeat(64),
     ...MINT,
+    // WebRGB carries the u64 amount as an exact decimal string.
+    amount: '18446744073709551615',
     bridgeContract: `0x${'c'.repeat(40)}`,
   });
   assert.equal(BigInt(result.amount), 2n ** 64n - 1n);

@@ -2,7 +2,7 @@
 import { bytesToHex, randomBytes } from '@noble/hashes/utils.js';
 import type { BurnParams, BurnResult } from '@utexo/rgb-sdk-core';
 import { UTEXOWalletError } from '../errors.js';
-import { validateBurnParams } from '@utexo/rgb-sdk-core';
+import { normalizeAmount, validateBurnParams } from '@utexo/rgb-sdk-core';
 import type { RgbBurnDestination } from '@utexo/webrgb';
 import {
   burnDestinationReason,
@@ -18,6 +18,10 @@ export interface BurnOperationMetadata {
 }
 export interface BurnOperationRecord {
   id: string;
+  /**
+   * `execute()` stores `amount` as a decimal string, so the record stays
+   * JSON-safe whatever `AmountInput` the caller gave.
+   */
   params: BurnParams;
   metadata: BurnOperationMetadata;
   /** Journal states, never RGB transfer statuses. */
@@ -145,6 +149,8 @@ export class BurnOperations {
     };
     return this.exclusive(async () => {
       validateBurnParams(request);
+      // JSON has no bigint: journal stores serialize the record.
+      request.amount = normalizeAmount(request.amount).toString();
       // e.g. a watch-only RGB_L1 wallet: refuse before journaling anything.
       if (
         this.wallet.getBfaCapabilities &&

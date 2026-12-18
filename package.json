@@ -1,6 +1,6 @@
 {
   "name": "@utexo/rgb-sdk",
-  "version": "2.0.0-alpha.0",
+  "version": "1.0.0-beta.15",
   "description": "Optional UTEXOWallet facade over one RGB wallet engine (React Native or web), built on the @utexo/rgb-sdk-core contract",
   "license": "Apache-2.0",
   "type": "module",
@@ -27,10 +27,10 @@
     "clean": "rm -rf lib",
     "build": "rm -rf lib && tsc -p tsconfig.build.json",
     "prepare": "npm run build",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && node tests/types-rn/check.mjs",
     "lint": "eslint \"**/*.{js,mjs,cjs,ts,tsx}\"",
     "prettier": "prettier --write \"**/*.{js,mjs,cjs,ts,tsx}\"",
-    "test:unit": "npm run build && node --test tests/*.test.mjs",
+    "test:unit": "npm run build && node --import ./tests/support/register-rn-stub.mjs --test tests/*.test.mjs",
     "test": "npm run typecheck && npm run lint && npm run test:unit && npm run typecheck:examples",
     "typecheck:examples": "tsc -p examples/webrgb-extension/tsconfig.json"
   },
@@ -48,7 +48,7 @@
     "sdk"
   ],
   "peerDependencies": {
-    "@utexo/rgb-sdk-core": "^1.0.0-beta.11",
+    "@utexo/rgb-sdk-core": "^1.0.0-beta.13",
     "@utexo/webrgb": "^0.2.0"
   },
   "peerDependenciesMeta": {
@@ -66,8 +66,8 @@
     "@types/node": "^22.17.2",
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
-    "@utexo/rgb-sdk-core": "1.0.0-beta.12",
-    "@utexo/rgb-sdk-web": "^1.0.0-beta.17",
+    "@utexo/rgb-sdk-core": "1.0.0-beta.13",
+    "@utexo/rgb-sdk-web": "^1.0.0-beta.21",
     "@utexo/webrgb": "0.2.0",
     "@utexo/webrgb-walletconnect": "0.2.0",
     "eslint": "^9.35.0",

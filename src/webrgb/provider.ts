@@ -128,6 +128,17 @@ function integer(
   }
   return value;
 }
+/**
+ * An engine RGB amount (a `bigint` in core contract v2) as the JS number the
+ * WebRGB wire carries, or `undefined` when it is beyond 2^53 - 1. Never
+ * rounded.
+ */
+function safeAmount(value: bigint | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  return value >= 0n && value <= BigInt(Number.MAX_SAFE_INTEGER)
+    ? Number(value)
+    : undefined;
+}
 function unsupported(method: string): never {
   throw new WebRgbError(
     'METHOD_NOT_SUPPORTED',
@@ -539,9 +550,9 @@ export class WebRgbProvider implements RgbProvider {
     const metadata = await walletCall(() => read(assetId));
     const supply = metadata.initialSupply;
     if (
-      typeof supply !== 'string' ||
-      !/^(0|[1-9][0-9]{0,19})$/.test(supply) ||
-      BigInt(supply) > U64_MAX ||
+      typeof supply !== 'bigint' ||
+      supply < 0n ||
+      supply > U64_MAX ||
       !Number.isSafeInteger(metadata.timestamp) ||
       !Number.isSafeInteger(metadata.precision)
     )
@@ -553,7 +564,7 @@ export class WebRgbProvider implements RgbProvider {
       name: metadata.name,
       details: metadata.details ?? null,
       precision: metadata.precision,
-      issuedSupply: supply,
+      issuedSupply: supply.toString(),
       timestamp: metadata.timestamp,
       // The engines expose no public media digest: never a local path.
       media: null,
@@ -588,7 +599,9 @@ export class WebRgbProvider implements RgbProvider {
         params: Object.freeze({
           recipientId,
           kind: transfer.kind,
-          amount: transfer.amount ?? null,
+          // Exact decimal base units, as burnAsset prompts show them: the
+          // host may store or post the request, and JSON has no bigint.
+          amount: transfer.amount?.toString() ?? null,
         }),
       }))
     )
@@ -724,13 +737,26 @@ export class WebRgbProvider implements RgbProvider {
     this.requireEnabled();
     if (!optionalAsset(assetId))
       throw new WebRgbError('INVALID_PARAMS', 'assetId is required');
-    const raw = await walletCall(() => this.wallet.getAssetBalance(assetId));
-    if (!Number.isSafeInteger(raw.spendable))
-      throw new WebRgbError(
-        'INTERNAL_ERROR',
-        'Asset balance exceeds the supported exact integer range'
-      );
-    return { assetId, balance: raw.spendable!, raw };
+    const balance = await walletCall(() =>
+      this.wallet.getAssetBalance(assetId)
+    );
+    // WebRGB 0.2 carries balances as JS numbers: every field must fit
+    // exactly, or the call fails rather than round. `raw` keeps the engine's
+    // fields as numbers, so the result stays JSON-safe.
+    const raw: Record<string, number> = {};
+    for (const [key, value] of Object.entries(balance)) {
+      if (value === undefined) continue;
+      const exact = safeAmount(value);
+      if (exact === undefined)
+        throw new WebRgbError(
+          'INTERNAL_ERROR',
+          'Asset balance exceeds the supported exact integer range'
+        );
+      raw[key] = exact;
+    }
+    if (raw.spendable === undefined)
+      throw new WebRgbError('INTERNAL_ERROR', 'Invalid asset balance');
+    return { assetId, balance: raw.spendable, raw };
   }
   async listTransfers(assetId?: string) {
     this.requireEnabled();
@@ -744,8 +770,9 @@ export class WebRgbProvider implements RgbProvider {
         transferId: transfer.idx,
         status: transfer.status,
         kind: transfer.kind,
-        amount: transfer.amount,
-        amountBaseUnits: transfer.amountBaseUnits,
+        // A number only when exact; amountBaseUnits is always exact.
+        amount: safeAmount(transfer.amount),
+        amountBaseUnits: transfer.amount?.toString(),
         recipientId: transfer.recipientId,
         txid: transfer.txid,
       };
@@ -793,19 +820,15 @@ export class WebRgbProvider implements RgbProvider {
     const raw = await walletCall(() =>
       this.wallet.decodeRGBInvoice({ invoice })
     );
-    if (
-      raw.assignment.type === 'Fungible' &&
-      raw.assignment.amount === undefined
-    ) {
+    const fungible =
+      raw.assignment.type === 'Fungible' ? raw.assignment.amount : undefined;
+    const amount = fungible ? safeAmount(fungible) : null;
+    if (amount === undefined) {
       throw new WebRgbError(
         'INTERNAL_ERROR',
         'Invoice amount exceeds the supported exact integer range'
       );
     }
-    const amount =
-      raw.assignment.type === 'Fungible' && raw.assignment.amount
-        ? integer(raw.assignment.amount, 'invoice amount')
-        : null;
     return {
       assetId: raw.assetId,
       amount,

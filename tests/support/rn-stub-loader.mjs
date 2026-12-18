@@ -1,0 +1,47 @@
+/**
+ * Copied from @utexo/rgb-sdk-rn (tests/support/rn-stub-loader.mjs), with the
+ * stub exported for register-rn-stub.mjs.
+ *
+ * ESM loader hook that stubs `react-native` for Node.
+ *
+ * `src/native/NativeRgbLib.ts` calls `TurboModuleRegistry.get('RgbLib')` at
+ * module load, and react-native's entry point is Flow-typed source Node cannot
+ * parse. The contract checks in `check-contract.mjs` only inspect class fields
+ * and getters — they never touch the native module — so a stub is enough and
+ * keeps this package free of a test toolchain it does not otherwise need.
+ * Runtime tests can still install a fake transport, see below.
+ */
+
+export const STUB_SOURCE = `
+// Tests may install fakes in globalThis.__RN_NATIVE__[moduleName]; lookup is
+// per call, so the order of imports does not matter.
+const fakeModule = (name) => new Proxy({}, { get: (_, prop) => (...args) => {
+  const fake = globalThis.__RN_NATIVE__?.[name]?.[prop];
+  if (typeof fake === 'function') return fake(...args);
+  throw new Error('react-native stub: native module is not available in Node');
+}});
+// Optional modules (RgbLib) are absent; their tests inject a transport.
+export const TurboModuleRegistry = {
+  getEnforcing: fakeModule,
+  get: () => null,
+};
+export const NativeModules = {};
+export const Platform = { OS: 'node', select: (o) => o.default ?? o.native };
+export default { TurboModuleRegistry, NativeModules, Platform };
+`;
+
+export const STUB_URL = 'rn-stub:react-native';
+
+export async function resolve(specifier, context, next) {
+  if (specifier === 'react-native') {
+    return { url: STUB_URL, shortCircuit: true };
+  }
+  return next(specifier, context);
+}
+
+export async function load(url, context, next) {
+  if (url === STUB_URL) {
+    return { format: 'module', source: STUB_SOURCE, shortCircuit: true };
+  }
+  return next(url, context);
+}
