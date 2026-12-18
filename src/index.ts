@@ -70,4 +70,14 @@ export type {
   WalletSettingMismatchError,
   AddressReuseOptions,
   SendExpirationContext,
+  // Assets: an IFA or BFA ticker is string | null (rgb-lib 0.3.0-beta.9).
+  ListAssets,
+  AssetNIA,
+  AssetIfa,
+  AssetBfa,
+  AssetUDA,
+  AssetCFA,
+  AssetMetadata,
+  IssueAssetNiaRequestModel,
+  IssueAssetIfaRequestModel,
 } from '@utexo/rgb-sdk-core';

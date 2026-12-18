@@ -73,6 +73,15 @@ describe(
       assert.equal(btc.colored.spendable, 7000);
     });
 
+    it('lists an IFA and a BFA without a ticker as ticker: null', async () => {
+      const { wallet } = await ready();
+      const assets = await wallet.listAssets();
+      assert.equal(assets.ifa[0].assetId, 'rgb:fake-ifa');
+      assert.equal(assets.ifa[0].ticker, null);
+      assert.equal(assets.bfa[0].ticker, null);
+      assert.equal(assets.nia[0].ticker, 'BIG');
+    });
+
     it('drainTo with destroyAssets: true reaches native drainTo', async () => {
       const { wallet, args } = await ready();
       assert.equal(
@@ -129,6 +138,25 @@ describe(
         const [, sentInvoices, , amounts] = args('sendBatch');
         assert.deepEqual(sentInvoices, ['rgb:a', 'rgb:b']);
         assert.equal(amounts[0], '9007199254740993');
+      });
+
+      it('passes rgb-lib UnknownTransfer through as NATIVE_ERROR with its cause', async () => {
+        const { wallet } = await ready({
+          invoices,
+          overrides: {
+            sendBatch: async () => {
+              throw Object.assign(new Error('Unknown transfer: x'), {
+                code: 'RGB_LIB_UnknownTransfer',
+              });
+            },
+          },
+        });
+        await assert.rejects(
+          wallet.onchainSendBatch({ recipients: [{ invoice: 'rgb:b' }] }),
+          (e) =>
+            isEngineError(e, 'NATIVE_ERROR') &&
+            e.cause?.code === 'RGB_LIB_UnknownTransfer'
+        );
       });
 
       it('refuses bad batches before native', async () => {
