@@ -2,20 +2,18 @@
 
 ## 1.0.0-beta.16 (unreleased)
 
-Aligned with rgb-lib 0.3.0-beta.9 through `@utexo/rgb-sdk-core` `1.0.0-beta.14`. The engine contract stays `'2'` (`ACCEPTED_CONTRACT_VERSIONS` is unchanged), so `UTEXOWallet` does not tell an engine on rgb-lib beta.8 from one on beta.9: install the releases below together.
-
-Breaking, in a prerelease: a `^1.0.0-beta.15` range picks this version up. Needs `@utexo/rgb-sdk-core` `^1.0.0-beta.14`. Built and tested with the engines on rgb-lib 0.3.0-beta.9: `@utexo/rgb-sdk-rn` `1.0.0-beta.47` and `@utexo/rgb-sdk-web` `1.0.0-beta.22`. Publish in that order: core, then the engines, then this package right after them.
+Aligned with rgb-lib 0.3.0-beta.9. Breaking, in a prerelease: a `^1.0.0-beta.15` range picks this version up. Needs `@utexo/rgb-sdk-core` `^1.0.0-beta.14`. The engine contract stays `'2'` (`ACCEPTED_CONTRACT_VERSIONS` is unchanged).
 
 ### Migration
 
 - **IFA and BFA assets from rgb-lib 0.3.0-beta.8 cannot be used on 0.3.0-beta.9, and there is no migration.** RGB 0.11.2-rc.4 gives IFA and BFA new schema ids, and a wallet knows one schema id per asset type. After the upgrade such an asset is still listed by `listAssets()` with its balance, and `getAssetMetadata()` still answers, but it cannot be received between a beta.8 and a beta.9 wallet in either direction (rgb-lib `UnknownRgbSchema`). Sending, inflating or burning it may fail too; that is not verified yet. NIA, CFA and UDA are not affected.
   - A receive whose consignment the wallet finds only by its invoice may never complete, with no error: rgb-lib drops a consignment of an unknown schema there (it only logs it).
   - A pending incoming IFA/BFA transfer fails on every refresh, and rgb-lib keeps it pending. `UTEXOWallet.refresh()` resolves and reports it as that transfer's `failure`. **WebRGB `refresh()` without `assetId` rejects with `INTERNAL_ERROR` on every call** while it is pending (the message starts `Transfer <idx> failed to refresh:`), and so does `refresh(assetId)` for that asset.
-  - Such a transfer cannot always be failed after the upgrade: `failTransfers()` (and WebRGB `cancelReceive`) refreshes first and rejects with the same error until the receive expires, and a transfer in `WaitingConfirmations` cannot be failed at all.
+  - Such a transfer cannot always be failed after the upgrade: rgb-lib refreshes it before failing it and rejects with the same error until the receive expires, and a transfer in `WaitingConfirmations` cannot be failed at all. This applies to `failTransfers()` and WebRGB `cancelReceive`.
   - So, before you upgrade a wallet that holds IFA or BFA, on beta.8: send those assets to a wallet that stays on beta.8, let pending IFA/BFA transfers settle, and fail the ones that will not. Upgrade the wallets that exchange IFA/BFA together.
-- **Do not run `@utexo/rgb-sdk` 1.0.0-beta.15 or earlier with the rgb-lib beta.9 engines** (`@utexo/rgb-sdk-web` 1.0.0-beta.22, `@utexo/rgb-sdk-rn` 1.0.0-beta.47). Their ranges allow it and the contract check passes (both are contract `'2'`), but the older WebRGB `listAssets` sends `ticker: null` to dApps, which WebRGB does not allow. Upgrade the engine and this package together.
-- **An IFA or BFA ticker can be `null`.** `listAssets()` returns `ticker: string | null` for `ifa` and `bfa` (core `AssetIfa.ticker`, `AssetBfa.ticker`). Check it before you call string methods on it, show, compare or index by it: `asset.ticker ?? asset.name`, `asset.ticker?.toUpperCase()`. `getAssetMetadata().ticker` stays optional: it is absent for the same asset.
-- **`issueAssetIfa()` takes no ticker if you want none.** Omit `ticker` or pass `null`. A given ticker has 1 to 16 Unicode code points and is no longer upper case only; otherwise the engine rejects with `INVALID_PARAMS`. The engines' own `issueAssetBfa()` (`wallet.engine`) follows the same rule.
+- **Do not run `@utexo/rgb-sdk` 1.0.0-beta.15 or earlier with an engine on rgb-lib 0.3.0-beta.9.** Its WebRGB `listAssets` sends `ticker: null` to dApps, which WebRGB does not allow, and its contract check does not refuse such an engine.
+- **An IFA or BFA ticker can be `null`.** `listAssets()` returns `ticker: string | null` for `ifa` and `bfa` (`AssetIfa.ticker`, `AssetBfa.ticker`). Check it before you call string methods on it, show, compare or index by it: `asset.ticker ?? asset.name`, `asset.ticker?.toUpperCase()`. `getAssetMetadata().ticker` stays optional: it is absent for the same asset.
+- **`issueAssetIfa()` takes no ticker if you want none.** Omit `ticker` or pass `null`. A given ticker has 1 to 16 Unicode code points and is no longer upper case only; otherwise it rejects with `INVALID_PARAMS`.
 - WebRGB dApps: `listAssets` leaves `ticker` out for an asset without one (CFA, and now an IFA or BFA issued without one), as `RgbAsset.ticker?: string` allows. `getAssetMetadata` returns `ticker: null` for it, as before for CFA. An IFA ticker may now be lower case or any Unicode, 1 to 16 code points: do not assume `[A-Z0-9]`.
 
 ```ts
@@ -27,31 +25,28 @@ label.textContent = asset.ticker?.toUpperCase() ?? asset.name;
 
 ### Changed (breaking)
 
-- `listAssets()`: `ifa[].ticker` and `bfa[].ticker` are `string | null` (from core `1.0.0-beta.14`).
+- `listAssets()`: `ifa[].ticker` and `bfa[].ticker` are `string | null`.
 - `issueAssetIfa()`: `ticker` is optional, `string | null`.
-- Peer `@utexo/rgb-sdk-core` is `^1.0.0-beta.14`: core `1.0.0-beta.13` types (`ticker: string`) with a beta.9 engine that returns `null` would compile and fail at run time.
+- Peer `@utexo/rgb-sdk-core` is `^1.0.0-beta.14`: with the `1.0.0-beta.13` types (`ticker: string`) an app compiles code that fails at run time on a `null` ticker.
 
 ### Added
 
-- Re-exported from core: types `ListAssets`, `AssetNIA`, `AssetIfa`, `AssetBfa`, `AssetUDA`, `AssetCFA`, `AssetMetadata`, `IssueAssetNiaRequestModel`, `IssueAssetIfaRequestModel`.
+- Re-exported from `@utexo/rgb-sdk-core`: types `ListAssets`, `AssetNIA`, `AssetIfa`, `AssetBfa`, `AssetUDA`, `AssetCFA`, `AssetMetadata`, `IssueAssetNiaRequestModel`, `IssueAssetIfaRequestModel`.
 
 ### Fixed
 
-- WebRGB `listAssets` compiles against core `1.0.0-beta.14` and serves an IFA or BFA without a ticker: the engine's `null` is left out of the result, never sent as `null` and never as the string `"null"`.
+- WebRGB `listAssets` compiles against `@utexo/rgb-sdk-core` `1.0.0-beta.14` and serves an IFA or BFA without a ticker: a `null` ticker is left out of the result, never sent as `null` and never as the string `"null"`.
 
 ### Errors
 
-- `UnknownTransfer`, `CannotEndTransfer` and `UnknownRgbSchema` have no shared code; rgb-lib 0.3.0-beta.9 raises them in more cases (rgb-lib-wasm beta.8 already had them). They reach the app from `UTEXOWallet` unchanged: the engine's `NATIVE_ERROR`, with rgb-lib's error as `cause`. The engines spell its code differently: `cause.code` is `UnknownTransfer` on `RgbLibWeb` and `RGB_LIB_UnknownTransfer` on `RgbLibRn` (a shared convention is open in core). Through WebRGB a dApp gets `INTERNAL_ERROR` with rgb-lib's message, as for any other native error.
-  - `UnknownTransfer` from an end: the wallet does not know the transfer of this PSBT, for example after `deleteTransfers()`.
-  - `CannotEndTransfer` from an end: the transfer is no longer `Initiated` and was not submitted, for example after `failTransfers()`. An end of the same PSBT that already ran is not an error: both engines return its result.
-- One-step operations of both engines now use a real begin (rgb-lib 0.3.0-beta.9 saves nothing on a dry run). The facade forwards them unchanged; see the engines' changelogs.
+- `UTEXOWallet` passes engine errors through unchanged, so rgb-lib errors with no shared code, such as `UnknownTransfer`, `CannotEndTransfer` and `UnknownRgbSchema`, reach the app as the engine reports them, with rgb-lib's error as `cause`. rgb-lib 0.3.0-beta.9 raises them in more cases. Through WebRGB a dApp gets `INTERNAL_ERROR` with rgb-lib's message, as for any other native error.
 
 ### Tests
 
-- The fake rgb-lib-wasm runtime is beta.9: it lists an IFA and a BFA with `ticker: null` and has the one-step `send` and `drainTo`. The fake React Native transport reports rgb-lib 0.3.0-beta.9 (bridge 13) and lists an IFA and a BFA with `ticker: null`.
-- Core's conformance suite runs with calls over `UTEXOWallet<RgbLibWeb>`, so its ticker check sees a `null` IFA/BFA ticker through the facade.
-- `UnknownRgbSchema` in a refresh result over the real web engine: `UTEXOWallet.refresh()` resolves with the failure, WebRGB `refresh()` rejects on every call.
-- Type tests: `ifa[].ticker` and `bfa[].ticker` are `string | null` with both engines, `issueAssetIfa()` without a ticker compiles, and a string method on the ticker without a check does not.
+- The fake rgb-lib runtimes list an IFA and a BFA with `ticker: null` and follow rgb-lib 0.3.0-beta.9.
+- The core conformance suite runs with calls over `UTEXOWallet`, so its ticker check sees a `null` IFA/BFA ticker through this package.
+- `UnknownRgbSchema` in a refresh result: `UTEXOWallet.refresh()` resolves with the failure, WebRGB `refresh()` rejects on every call.
+- Type tests: `ifa[].ticker` and `bfa[].ticker` are `string | null`, `issueAssetIfa()` without a ticker compiles, and a string method on the ticker without a check does not.
 
 ## 1.0.0-beta.15 (2026-12-18)
 

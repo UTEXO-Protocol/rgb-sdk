@@ -151,9 +151,8 @@ describe('shared API', () => {
 
   it('passes the rgb-lib beta.9 NATIVE_ERRORs through with their cause', async () => {
     // UnknownTransfer, CannotEndTransfer and UnknownRgbSchema have no shared
-    // code: the engines report NATIVE_ERROR and keep rgb-lib's error as cause.
-    // This pins the facade's side only (the same object, cause intact); the
-    // engines' own mapping runs in facade-web-engine and facade-rn-engine.
+    // code. The facade rethrows the engine's error as the same object, cause
+    // intact; facade-web-engine and facade-rn-engine run it over real engines.
     for (const variant of [
       'UnknownTransfer',
       'CannotEndTransfer',

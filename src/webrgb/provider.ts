@@ -518,8 +518,8 @@ export class WebRgbProvider implements RgbProvider {
       );
     optionalAsset(assetId);
     const { transfers } = await walletCall(() => run());
-    // The engine reports a failed transfer in its result, not as an error;
-    // this method rejects on the first one in its scope. rgb-lib rolls a
+    // A failed transfer comes in the refresh result, not as an error; this
+    // method rejects on the first one in its scope. rgb-lib rolls a
     // failed transfer back and fails it again on the next refresh, so the
     // rejection repeats while it is pending (for example a beta.8 IFA/BFA
     // receive on rgb-lib 0.3.0-beta.9, `UnknownRgbSchema`).
@@ -725,8 +725,8 @@ export class WebRgbProvider implements RgbProvider {
 
   /**
    * `ticker` is left out when the asset has none: CFA, and on rgb-lib
-   * 0.3.0-beta.9 an IFA or BFA issued without one (`ticker: null` in the
-   * engine's list). WebRGB's `RgbAsset.ticker` is `string | undefined`.
+   * 0.3.0-beta.9 an IFA or BFA issued without one (`ticker: null` in
+   * `listAssets()`). WebRGB's `RgbAsset.ticker` is `string | undefined`.
    */
   async listAssets(): Promise<RgbAsset[]> {
     this.requireEnabled();

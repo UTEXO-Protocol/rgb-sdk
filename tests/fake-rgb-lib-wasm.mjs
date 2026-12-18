@@ -105,8 +105,8 @@ export function createFakeRuntime({ overrides = {}, invoice = {} } = {}) {
       details: {},
     }),
     sendEnd: async () => ({ txid: TXID, batchTransferIdx: 9, entropy: 7n }),
-    // beta.9: the engine's one-step operations call rgb-lib-wasm's own
-    // one-step methods (a real begin, signing and the end in one call).
+    // rgb-lib-wasm 1.0.0-beta.9's one-step methods (a real begin, signing
+    // and the end in one call).
     send: async () => ({ txid: TXID, batchTransferIdx: 9, entropy: 7n }),
     drainTo: async () => TXID,
     signPsbt: (psbt) => `signed:${psbt}`,
