@@ -518,7 +518,11 @@ export class WebRgbProvider implements RgbProvider {
       );
     optionalAsset(assetId);
     const { transfers } = await walletCall(() => run());
-    // Refresh reports a failed transfer in its result, not as an error.
+    // The engine reports a failed transfer in its result, not as an error;
+    // this method rejects on the first one in its scope. rgb-lib rolls a
+    // failed transfer back and fails it again on the next refresh, so the
+    // rejection repeats while it is pending (for example a beta.8 IFA/BFA
+    // receive on rgb-lib 0.3.0-beta.9, `UnknownRgbSchema`).
     let scope: Set<number> | undefined;
     if (assetId !== undefined) {
       const history = await walletCall(() =>

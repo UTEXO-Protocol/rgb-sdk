@@ -268,23 +268,44 @@ describe('WebRGB over UTEXOWallet<RgbLibWeb>', () => {
     assert.deepEqual(JSON.parse(JSON.stringify(assets)), assets);
   });
 
-  it('an rgb-lib NATIVE_ERROR reaches the dapp as INTERNAL_ERROR with its message', async () => {
-    const { wallet } = await ready({
+  // rgb-lib beta.9 fails a receive of an IFA/BFA from beta.8 (or to it) with
+  // UnknownRgbSchema in refresh, rolls it back, and fails it again on every
+  // refresh. UTEXOWallet reports it as that transfer's failure; WebRGB
+  // refresh() rejects, every time, while the transfer is pending.
+  const stuckReceive = () => {
+    const unknown = Object.assign(new Error('Unknown RGB schema: x'), {
+      name: 'UnknownRgbSchema',
+      code: 'UnknownRgbSchema',
+      schemaId: 'x',
+    });
+    return {
       overrides: {
-        listAssets: () => {
-          throw Object.assign(new Error('Unknown RGB schema: x'), {
-            name: 'UnknownRgbSchema',
-            code: 'UnknownRgbSchema',
-            schemaId: 'x',
-          });
-        },
+        refresh: async () =>
+          new Map([[7, { updatedStatus: null, failure: unknown }]]),
       },
-    });
-    await assert.rejects(provider(wallet).listAssets(), (e) => {
-      assert.equal(e.code, 'INTERNAL_ERROR');
-      assert.equal(e.message, 'Unknown RGB schema: x');
-      return true;
-    });
+    };
+  };
+
+  it('UnknownRgbSchema in refresh: UTEXOWallet resolves with the failure', async () => {
+    const { wallet } = await ready(stuckReceive());
+    const result = await wallet.refresh();
+    const failure = Object.values(result.transfers ?? result)[0]?.failure;
+    assert.ok(failure, JSON.stringify(Object.keys(result)));
+    assert.match(`${failure.name}: ${failure.message}`, /UnknownRgbSchema/);
+  });
+
+  it('UnknownRgbSchema in refresh: WebRGB refresh() rejects with INTERNAL_ERROR on every call', async () => {
+    const { wallet } = await ready(stuckReceive());
+    const dapp = provider(wallet);
+    for (let i = 0; i < 2; i++)
+      await assert.rejects(dapp.refresh(), (e) => {
+        assert.equal(e.code, 'INTERNAL_ERROR');
+        assert.match(
+          e.message,
+          /^Transfer 7 failed to refresh: RGB_LIB_UnknownRgbSchema: /
+        );
+        return true;
+      });
   });
 
   it('serves balances as exact JSON numbers and refuses u64 ones', async () => {

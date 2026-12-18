@@ -270,6 +270,11 @@ void overWeb.issueAssetIfa({
   rejectListUrl: null,
 });
 declare const ifa: WebAssets['ifa'][number];
+// The asset types come from the facade too.
+assertType<Equal<typeof ifa, import('../../src/index.js').AssetIfa>>(true);
+assertType<
+  Equal<import('../../src/index.js').AssetBfa['ticker'], string | null>
+>(true);
 // @ts-expect-error the ticker may be null: check it before string methods
 void ifa.ticker.toUpperCase();
 void ifa.ticker?.toUpperCase();
