@@ -149,6 +149,32 @@ describe('shared API', () => {
     );
   });
 
+  it('passes the rgb-lib beta.9 NATIVE_ERRORs through with their cause', async () => {
+    // UnknownTransfer, CannotEndTransfer and UnknownRgbSchema have no shared
+    // code: the engines report NATIVE_ERROR and keep rgb-lib's error as cause.
+    for (const variant of [
+      'UnknownTransfer',
+      'CannotEndTransfer',
+      'UnknownRgbSchema',
+    ]) {
+      const cause = Object.assign(new Error(`${variant}: x`), {
+        code: variant,
+      });
+      const error = Object.assign(new Error(cause.message, { cause }), {
+        code: 'NATIVE_ERROR',
+        operation: 'onchainSendBatch',
+        protocol: 'RGB_L1',
+      });
+      const engine = createFakeEngine({
+        onchainSendBatch: () => Promise.reject(error),
+      });
+      await assert.rejects(
+        new UTEXOWallet({ engine }).onchainSendBatch({ recipients: [] }),
+        (e) => e === error && e.cause.code === variant
+      );
+    }
+  });
+
   it('passes synchronous throws through as the same object', () => {
     const error = new Error('boom');
     const engine = createFakeEngine({

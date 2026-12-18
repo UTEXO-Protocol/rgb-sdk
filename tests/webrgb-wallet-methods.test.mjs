@@ -280,6 +280,24 @@ test('getAssetMetadata keeps the initial supply as an exact decimal string', asy
   });
 });
 
+test('getAssetMetadata serves an IFA or BFA without a ticker as ticker: null', async () => {
+  // Core leaves AssetMetadata.ticker out when the asset has none.
+  for (const assetSchema of ['Ifa', 'Bfa']) {
+    const { provider } = fixture({
+      getAssetMetadata: async () => ({
+        assetSchema,
+        name: 'No ticker',
+        precision: 0,
+        timestamp: 1,
+        initialSupply: 1n,
+      }),
+    });
+    const metadata = await provider.getAssetMetadata('rgb:a');
+    assert.equal(metadata.ticker, null);
+    assert.equal(metadata.schema, assetSchema.toLowerCase());
+  }
+});
+
 test('a receive without a free allocation slot rejects with NO_AVAILABLE_UTXOS', async () => {
   const { provider } = fixture();
   await assert.rejects(provider.blindReceive({}), {

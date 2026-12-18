@@ -26,7 +26,9 @@ npm install @utexo/rgb-sdk-rn
 npm install @utexo/rgb-sdk-web
 ```
 
-This version needs engine contract 2, aligned with rgb-lib 0.3.0-beta.8: `@utexo/rgb-sdk-core` `^1.0.0-beta.13` with `@utexo/rgb-sdk-rn` `^1.0.0-beta.46` or `@utexo/rgb-sdk-web` `^1.0.0-beta.21`. Earlier engines implement contract 1 and are refused with `ENGINE_CONTRACT_MISMATCH`. See [CHANGELOG.md](CHANGELOG.md) for the migration.
+This version needs engine contract 2 on rgb-lib 0.3.0-beta.9: `@utexo/rgb-sdk-core` `^1.0.0-beta.14` with `@utexo/rgb-sdk-rn` `^1.0.0-beta.47` or `@utexo/rgb-sdk-web` `^1.0.0-beta.22`. Engines of contract 1 are refused with `ENGINE_CONTRACT_MISMATCH`. Engines on rgb-lib 0.3.0-beta.8 also implement contract 2, so the facade cannot refuse them: install these versions together. See [CHANGELOG.md](CHANGELOG.md) for the migration.
+
+> **Upgrading from rgb-lib 0.3.0-beta.8:** IFA and BFA assets issued or received on beta.8 cannot be received on beta.9, and there is no migration. They stay listed with their balance. Move them to a wallet that stays on beta.8, and finish or fail their pending transfers, before you upgrade. NIA, CFA and UDA are not affected. An IFA or BFA ticker can now be `null`: check it before you call string methods on it.
 
 ## Quick start
 
@@ -159,7 +161,7 @@ The facade's own errors are `UTEXOWalletError`:
 | `ENGINE_CONTRACT_MISMATCH` | The engine implements another contract version, for example 1 (`EngineContractError`) |
 | `UNSUPPORTED_CAPABILITY`   | A burn on a wallet that cannot burn, for example a watch-only wallet                  |
 
-The engine's README lists its error codes.
+The engine's README lists its error codes. rgb-lib errors with no shared code, such as `UnknownTransfer`, `CannotEndTransfer` and `UnknownRgbSchema`, are the engine's `NATIVE_ERROR` with rgb-lib's error as `cause`.
 
 `WALLET_SETTING_MISMATCH` means a setting passed when opening or restoring differs from the one the wallet was created with; rgb-lib fixes some at creation, such as `reuseAddresses` and `reuseColoredAddresses`. The error has `setting`, `expected` and `provided`. Leave those options out to open a wallet with its stored values. An engine may wrap the error (for example in a restore error), so look it up with `findWalletSettingMismatch(error)`, which also searches the `cause` chain.
 
