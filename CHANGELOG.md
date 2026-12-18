@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-beta.15 (unreleased)
 
 Aligned with rgb-lib 0.3.0-beta.8 through engine contract 2 of `@utexo/rgb-sdk-core`. Breaking.
 
