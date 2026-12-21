@@ -25,6 +25,14 @@ label.textContent = asset.ticker?.toUpperCase() ?? asset.name;
 
 ### Changed (breaking)
 
+- `UTEXOWallet` results follow rgb-lib's shapes, through `@utexo/rgb-sdk-core` `1.0.0-beta.14`:
+  - `onchainSend()`, `onchainSendBatch()`, `inflate()` and `burn()` results carry rgb-lib's `entropy` (`bigint`). `beginEnd.onchainSendEnd()` and `beginEnd.inflateEnd()` return `OperationEndResult`, whose `entropy` is absent when an end is repeated after a lost response.
+  - `blindReceive()` and `witnessReceive()` return `publicKey`, and `address` for a witness receive; `expirationTimestamp` is never `null`.
+  - An assignment `type` is one of rgb-lib's: `'ReplaceRight'` is gone, `'LinkRight'` and `'MintRight'` are in `AssignmentType`.
+  - `Media` always has `filePath`, `digest` and `mime`; `AssetBfa.knownCirculatingSupply` is always present.
+  - `witnessData.blinding` takes a `bigint` or a decimal string, so a u64 above 2^53 stays exact.
+  - WebRGB dApps get the same replies as before: these fields are not sent to them.
+
 - `listAssets()`: `ifa[].ticker` and `bfa[].ticker` are `string | null`.
 - `issueAssetIfa()`: `ticker` is optional, `string | null`.
 - Peer `@utexo/rgb-sdk-core` is `^1.0.0-beta.14`: with the `1.0.0-beta.13` types (`ticker: string`) an app compiles code that fails at run time on a `null` ticker.

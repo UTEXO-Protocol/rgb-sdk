@@ -189,7 +189,11 @@ describe(
           ],
           feeRate: 3,
         });
-        assert.deepEqual(result, { txid: TXID, batchTransferIdx: 9 });
+        assert.deepEqual(result, {
+          txid: TXID,
+          batchTransferIdx: 9,
+          entropy: 2n ** 64n - 1n,
+        });
         const [, sentInvoices, , amounts] = args('sendBatch');
         assert.deepEqual(sentInvoices, ['rgb:a', 'rgb:b']);
         assert.equal(amounts[0], '9007199254740993');

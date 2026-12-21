@@ -184,7 +184,11 @@ describe('UTEXOWallet over RgbLibWeb (contract v2)', () => {
         ],
         feeRate: 3,
       });
-      assert.deepEqual(result, { txid: TXID, batchTransferIdx: 9 });
+      assert.deepEqual(result, {
+        txid: TXID,
+        batchTransferIdx: 9,
+        entropy: 7n,
+      });
       const map = args('send')[1];
       assert.deepEqual(Object.keys(map), [ASSET_ID]);
       assert.deepEqual(
