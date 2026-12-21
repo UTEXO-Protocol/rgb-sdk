@@ -4,6 +4,7 @@
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { UTEXOWallet, isEngineError } from '../lib/index.js';
+import { BurnOperations, WebRgbProvider } from '../lib/webrgb/index.js';
 import {
   ASSET_ID,
   PSBT,
@@ -80,6 +81,60 @@ describe(
       assert.equal(assets.ifa[0].ticker, null);
       assert.equal(assets.bfa[0].ticker, null);
       assert.equal(assets.nia[0].ticker, 'BIG');
+    });
+
+    it('gives a metadata ticker of null through UTEXOWallet and WebRGB', async () => {
+      const metadata = (assetSchema, ticker) => ({
+        assetSchema,
+        name: `Fake ${assetSchema}`,
+        precision: 0,
+        ticker,
+        details: null,
+        timestamp: '1700000000',
+        initialSupply: '10',
+        maxSupply: '10',
+        knownCirculatingSupply: '10',
+        rejectListUrl: null,
+        linkedFromContract: null,
+        linkedToContract: null,
+      });
+      const native = {
+        'rgb:cfa': metadata('Cfa', null),
+        'rgb:ifa': metadata('Ifa', null),
+        // The iOS bridge may leave a null field out.
+        'rgb:bfa': Object.fromEntries(
+          Object.entries(metadata('Bfa', null)).filter(([k]) => k !== 'ticker')
+        ),
+        'rgb:nia': metadata('Nia', 'BIG'),
+      };
+      const { wallet } = await ready({
+        overrides: {
+          getAssetMetadata: async (_handle, assetId) => native[assetId],
+        },
+      });
+      const provider = new WebRgbProvider(wallet, {
+        origin: 'https://dapp.example',
+        sessionApproved: true,
+        confirm: async () => true,
+        burn: {
+          operations: new BurnOperations(wallet, {
+            readAll: async () => [],
+            write: async () => undefined,
+          }),
+        },
+      });
+      for (const [assetId, ticker] of [
+        ['rgb:cfa', null],
+        ['rgb:ifa', null],
+        ['rgb:bfa', null],
+        ['rgb:nia', 'BIG'],
+      ]) {
+        const read = await wallet.getAssetMetadata(assetId);
+        assert.ok('ticker' in read, assetId);
+        assert.equal(read.ticker, ticker, assetId);
+        const served = await provider.getAssetMetadata(assetId);
+        assert.equal(served.ticker, ticker, assetId);
+      }
     });
 
     it('drainTo with destroyAssets: true reaches native drainTo', async () => {

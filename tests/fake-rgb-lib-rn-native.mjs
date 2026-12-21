@@ -1,4 +1,4 @@
-// A fake native transport (TurboModule 'RgbLib', bridge 13) for the real
+// A fake native transport (TurboModule 'RgbLib', bridge 14) for the real
 // RgbLibRn engine from @utexo/rgb-sdk-rn, passed as its `loadBinding`. No
 // native code, no network. Like the bridge, u64 values travel as decimal
 // strings. Shapes follow rgb-lib-rn's src/native/NativeRgbLib.ts.
@@ -15,7 +15,7 @@ export const U64_MAX_TEXT = '18446744073709551615';
 const RUNTIME = {
   version: '0.3.0-beta.9',
   sourceRevision: 'be7ce810fa56f4390b49dde83f7a6481821538e8',
-  bridgeVersion: 13,
+  bridgeVersion: 14,
   burn: true,
   consignment: true,
   bfa: true,
