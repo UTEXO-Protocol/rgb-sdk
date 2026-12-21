@@ -27,6 +27,7 @@ export { BurnOperations, normalizeBurnRecord } from './burn-operations.js';
 export type {
   BurnOperationMetadata,
   BurnOperationRecord,
+  BurnRecordResult,
   BurnOperationStore,
 } from './burn-operations.js';
 export type { WebRgbWallet, WebRgbBurnWallet } from './wallet.js';

@@ -32,6 +32,7 @@ label.textContent = asset.ticker?.toUpperCase() ?? asset.name;
   - `Media` always has `filePath`, `digest` and `mime`; `AssetBfa.knownCirculatingSupply` is always present.
   - `witnessData.blinding` takes a `bigint` or a decimal string, so a u64 above 2^53 stays exact.
   - WebRGB dApps get the same replies as before: these fields are not sent to them.
+  - The burn journal keeps only `txid` and `batchTransferIdx` of a burn result (`BurnOperationRecord.result` is the new `BurnRecordResult`), so a JSON store can still save it: the `bigint` `entropy` is left out.
 
 - `listAssets()`: `ifa[].ticker` and `bfa[].ticker` are `string | null`.
 - `issueAssetIfa()`: `ticker` is optional, `string | null`.
