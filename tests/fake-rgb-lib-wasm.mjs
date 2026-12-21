@@ -1,4 +1,4 @@
-// A small fake @utexo/rgb-lib-wasm (1.0.0-beta.8) runtime, so the real
+// A small fake @utexo/rgb-lib-wasm (1.0.0-beta.9) runtime, so the real
 // RgbLibWeb engine from @utexo/rgb-sdk-web runs under the facade in Node.
 // No WASM, no network. Values come back as the binding builds them: u64 as
 // BigInt. Trimmed from rgb-sdk-web's own fake (tests/fake-rgb-lib-wasm.mjs).
@@ -51,10 +51,53 @@ export function createFakeRuntime({ overrides = {}, invoice = {} } = {}) {
       ],
       uda: null,
       cfa: null,
-      ifa: null,
-      bfa: [],
+      // beta.9: an IFA and a BFA issued without a ticker (null).
+      ifa: [
+        {
+          assetId: 'rgb:fake-ifa',
+          ticker: null,
+          name: 'Fake IFA',
+          details: null,
+          precision: 0,
+          initialSupply: 10n,
+          maxSupply: 20n,
+          knownCirculatingSupply: 10n,
+          timestamp: 1700000000n,
+          addedAt: 1700000001n,
+          balance: balance(10n),
+          media: null,
+          rejectList: null,
+        },
+      ],
+      bfa: [
+        {
+          assetId: 'rgb:fake-bfa',
+          ticker: null,
+          name: 'Fake BFA',
+          details: null,
+          precision: 0,
+          knownCirculatingSupply: 0n,
+          timestamp: 1700000000n,
+          addedAt: 1700000001n,
+          balance: balance(0n),
+          media: null,
+          bridgeLocation: {
+            Evm: { chainId: 1n, address: `0x${'e'.repeat(40)}` },
+          },
+          rejectList: null,
+        },
+      ],
     }),
     listUnspents: async () => [],
+    blindReceive: async (...args) => ({
+      invoice: 'rgb:invoice',
+      recipientId: 'utxob:fake',
+      expirationTimestamp: args[4],
+      batchTransferIdx: 4,
+      publicKey: 'pk',
+      address: null,
+    }),
+    refresh: async () => new Map(),
     listTransfers: () => [],
     sendBegin: async () => ({
       psbt: 'psbt-send',
@@ -62,6 +105,10 @@ export function createFakeRuntime({ overrides = {}, invoice = {} } = {}) {
       details: {},
     }),
     sendEnd: async () => ({ txid: TXID, batchTransferIdx: 9, entropy: 7n }),
+    // rgb-lib-wasm 1.0.0-beta.9's one-step methods (a real begin, signing
+    // and the end in one call).
+    send: async () => ({ txid: TXID, batchTransferIdx: 9, entropy: 7n }),
+    drainTo: async () => TXID,
     signPsbt: (psbt) => `signed:${psbt}`,
     drainToBegin: async () => 'psbt-drain',
     drainToEnd: async () => TXID,

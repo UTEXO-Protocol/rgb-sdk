@@ -26,9 +26,21 @@ export interface BurnOperationRecord {
   metadata: BurnOperationMetadata;
   /** Journal states, never RGB transfer statuses. */
   state: 'prepared' | 'pending' | 'complete' | 'cancelled';
-  result?: BurnResult;
+  /**
+   * The burn's `txid` and `batchTransferIdx` only: the result's `entropy` is a
+   * `bigint`, which JSON cannot store, and the journal does not need it.
+   */
+  result?: BurnRecordResult;
   error?: string;
 }
+/** What a journal record keeps of a {@link BurnResult}: JSON-safe. */
+export type BurnRecordResult = Pick<BurnResult, 'txid' | 'batchTransferIdx'>;
+
+const recordResult = ({ txid, batchTransferIdx }: BurnRecordResult) => ({
+  txid,
+  batchTransferIdx,
+});
+
 export interface BurnOperationStore {
   readAll(): Promise<unknown[]>;
   /** Resolve only after the record is durably saved. Upsert by id. */
@@ -64,8 +76,8 @@ export function normalizeBurnRecord(value: unknown): BurnOperationRecord {
   return record;
 }
 function validateResult(
-  result: BurnResult | undefined
-): asserts result is BurnResult {
+  result: BurnRecordResult | undefined
+): asserts result is BurnRecordResult {
   if (
     !result ||
     !/^[a-fA-F0-9]{64}$/.test(result.txid) ||
@@ -186,7 +198,7 @@ export class BurnOperations {
         const result = await this.wallet.burn(request);
         nativeReturned = true;
         validateResult(result);
-        record = { ...record, state: 'complete', result: { ...result } };
+        record = { ...record, state: 'complete', result: recordResult(result) };
         await this.save(record);
         return record;
       } catch (error) {
@@ -259,7 +271,11 @@ export class BurnOperations {
       );
       if (!proof || !(await verify(record, result, proof)))
         throw new Error('Burn proof does not match the saved operation');
-      await this.save({ ...record, state: 'complete', result: { ...result } });
+      await this.save({
+        ...record,
+        state: 'complete',
+        result: recordResult(result),
+      });
     });
   }
 }

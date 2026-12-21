@@ -45,5 +45,17 @@ void overRn.onchainSendBatch({
 void overRn.refresh({
   filter: [{ status: 'WaitingSafeHeight', incoming: true }],
 });
+// rgb-lib 0.3.0-beta.9: an IFA or BFA may have no ticker.
+type RnAssets = Awaited<ReturnType<typeof overRn.listAssets>>;
+assertType<Equal<RnAssets['ifa'][number]['ticker'], string | null>>(true);
+assertType<Equal<RnAssets['bfa'][number]['ticker'], string | null>>(true);
+void overRn.issueAssetIfa({
+  ticker: null,
+  name: 'No ticker',
+  precision: 0,
+  amounts: [1],
+  inflationAmounts: [],
+  rejectListUrl: null,
+});
 const asContract: SharedWalletApi<Parameters<RgbLibRn['unlock']>[0]> = overRn;
 void asContract;

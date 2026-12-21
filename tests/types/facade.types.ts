@@ -249,6 +249,36 @@ assertType<
   >
 >(true);
 
+// rgb-lib 0.3.0-beta.9: an IFA or BFA may have no ticker.
+type WebAssets = Awaited<ReturnType<typeof overWeb.listAssets>>;
+assertType<Equal<WebAssets['ifa'][number]['ticker'], string | null>>(true);
+assertType<Equal<WebAssets['bfa'][number]['ticker'], string | null>>(true);
+assertType<Equal<WebAssets['nia'][number]['ticker'], string>>(true);
+void overWeb.issueAssetIfa({
+  name: 'No ticker',
+  precision: 0,
+  amounts: [1],
+  inflationAmounts: [],
+  rejectListUrl: null,
+});
+void overWeb.issueAssetIfa({
+  ticker: null,
+  name: 'No ticker',
+  precision: 0,
+  amounts: [1],
+  inflationAmounts: [],
+  rejectListUrl: null,
+});
+declare const ifa: WebAssets['ifa'][number];
+// The asset types come from the facade too.
+assertType<Equal<typeof ifa, import('../../src/index.js').AssetIfa>>(true);
+assertType<
+  Equal<import('../../src/index.js').AssetBfa['ticker'], string | null>
+>(true);
+// @ts-expect-error the ticker may be null: check it before string methods
+void ifa.ticker.toUpperCase();
+void ifa.ticker?.toUpperCase();
+
 // Send begins return the PSBT and the batch transfer to fail if abandoned.
 assertType<
   Equal<

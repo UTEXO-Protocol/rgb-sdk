@@ -82,7 +82,8 @@ function fixture(destinationRoutes = ROUTES) {
     burn: async (params) => {
       calls.push(params);
       assert.equal(records.at(-1).state, 'pending');
-      return { txid, batchTransferIdx: 42 };
+      // Like the engines: rgb-lib's entropy is a u64 bigint.
+      return { txid, batchTransferIdx: 42, entropy: 2n ** 64n - 1n };
     },
     listTransfers: async () => [
       { txid, idx: 9, kind: 'Burn', status: 'Settled' },
@@ -480,7 +481,7 @@ const pendingRecord = () => ({
 test('reconciliation requires a matching burn and independently verified proof', async () => {
   const f = fixture();
   await f.store.write(pendingRecord());
-  const result = { txid, batchTransferIdx: 42 };
+  const result = { txid, batchTransferIdx: 42, entropy: 2n ** 64n - 1n };
   await assert.rejects(
     f.operations.reconcile('pending-id', result, async () => false),
     /does not match/
@@ -497,6 +498,10 @@ test('reconciliation requires a matching burn and independently verified proof',
     }
   );
   assert.equal((await f.operations.records())[0].state, 'complete');
+  const [saved] = await f.store.readAll();
+  // The journal keeps no bigint entropy: a JSON store can save the record.
+  assert.deepEqual(saved.result, { txid, batchTransferIdx: 42 });
+  assert.deepEqual(JSON.parse(JSON.stringify(saved)), saved);
   assert.equal(f.calls.length, 0);
   assert.equal(
     (await f.controller().getTransferStatus(txid)).status,

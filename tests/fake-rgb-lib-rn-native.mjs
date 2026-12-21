@@ -1,4 +1,4 @@
-// A fake native transport (TurboModule 'RgbLib', bridge 12) for the real
+// A fake native transport (TurboModule 'RgbLib', bridge 14) for the real
 // RgbLibRn engine from @utexo/rgb-sdk-rn, passed as its `loadBinding`. No
 // native code, no network. Like the bridge, u64 values travel as decimal
 // strings. Shapes follow rgb-lib-rn's src/native/NativeRgbLib.ts.
@@ -13,9 +13,9 @@ export const U64_MAX_TEXT = '18446744073709551615';
 // rgb-lib-rn's iOS pins (src/wallet/rgb-lib/config.ts); the react-native stub
 // reports Platform.OS 'node', so the engine checks these.
 const RUNTIME = {
-  version: '0.3.0-beta.8',
-  sourceRevision: '5006b038f5b3872c3cc21ce18b873bec99d85abc',
-  bridgeVersion: 12,
+  version: '0.3.0-beta.9',
+  sourceRevision: 'be7ce810fa56f4390b49dde83f7a6481821538e8',
+  bridgeVersion: 14,
   burn: true,
   consignment: true,
   bfa: true,
@@ -66,6 +66,25 @@ export function createFakeNative({ overrides = {}, invoices = {} } = {}) {
         token: null,
         rejectListUrl: null,
       },
+      // rgb-lib 0.3.0-beta.9: an IFA and a BFA issued without a ticker.
+      ...['Ifa', 'Bfa'].map((schema) => ({
+        schema,
+        assetId: `rgb:fake-${schema.toLowerCase()}`,
+        ticker: null,
+        name: `Fake ${schema.toUpperCase()}`,
+        details: null,
+        precision: 0,
+        issuedSupply: null,
+        initialSupply: '10',
+        maxSupply: schema === 'Ifa' ? '20' : null,
+        knownCirculatingSupply: '10',
+        timestamp: '1700000000',
+        addedAt: '1700000001',
+        balance: balance('10'),
+        media: null,
+        token: null,
+        rejectListUrl: null,
+      })),
     ],
     decodeInvoice: async (_handle, invoice) => {
       const data = invoices[invoice];
