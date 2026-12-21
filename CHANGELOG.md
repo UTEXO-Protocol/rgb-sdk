@@ -19,8 +19,8 @@ Aligned with rgb-lib 0.3.0-beta.9. Breaking, in a prerelease: a `^1.0.0-beta.15`
 ```ts
 // beta.15
 label.textContent = asset.ticker.toUpperCase();
-// beta.16: IFA and BFA may have no ticker
-label.textContent = asset.ticker?.toUpperCase() ?? asset.name;
+// beta.16: IFA and BFA may have no ticker (null)
+label.textContent = asset.ticker === null ? '' : asset.ticker.toUpperCase();
 ```
 
 ### Changed (breaking)
@@ -32,14 +32,14 @@ label.textContent = asset.ticker?.toUpperCase() ?? asset.name;
   - `Media` always has `filePath`, `digest` and `mime`; `AssetBfa.knownCirculatingSupply` is always present.
   - `witnessData.blinding` takes a `bigint` or a decimal string, so a u64 above 2^53 stays exact.
   - WebRGB dApps get the same replies as before: these fields are not sent to them.
-  - The burn journal keeps only `txid` and `batchTransferIdx` of a burn result (`BurnOperationRecord.result` is the new `BurnRecordResult`), so a JSON store can still save it: the `bigint` `entropy` is left out.
-
+- The WebRGB burn journal keeps only `txid` and `batchTransferIdx` of a burn result (`BurnOperationRecord.result` is the new `BurnRecordResult`), so a JSON store can still save it: the `bigint` `entropy` is left out.
 - `listAssets()`: `ifa[].ticker` and `bfa[].ticker` are `string | null`.
 - `issueAssetIfa()`: `ticker` is optional, `string | null`.
 - Peer `@utexo/rgb-sdk-core` is `^1.0.0-beta.14`: with the `1.0.0-beta.13` types (`ticker: string`) an app compiles code that fails at run time on a `null` ticker.
 
 ### Added
 
+- `BurnRecordResult` type, exported with the other WebRGB burn journal types.
 - Re-exported from `@utexo/rgb-sdk-core`: types `ListAssets`, `AssetNIA`, `AssetIfa`, `AssetBfa`, `AssetUDA`, `AssetCFA`, `AssetMetadata`, `IssueAssetNiaRequestModel`, `IssueAssetIfaRequestModel`.
 
 ### Fixed
