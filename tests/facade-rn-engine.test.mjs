@@ -199,6 +199,14 @@ describe(
         assert.equal(amounts[0], '9007199254740993');
       });
 
+      it('sends another amount than a fungible invoice requests, as rgb-lib does', async () => {
+        const { wallet, args } = await ready({ invoices });
+        await wallet.onchainSendBatch({
+          recipients: [{ invoice: 'rgb:b', amount: 9n }],
+        });
+        assert.deepEqual(args('sendBatch')[3], ['9']);
+      });
+
       it('passes rgb-lib UnknownTransfer through as NATIVE_ERROR with its cause', async () => {
         const { wallet } = await ready({
           invoices,
