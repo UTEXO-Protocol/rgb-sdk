@@ -17,7 +17,7 @@ The package has no React Native, Node or browser imports. It runs wherever its e
 ## Installation
 
 ```bash
-npm install @utexo/rgb-sdk @utexo/rgb-sdk-core
+npm install @utexo/rgb-sdk @utexo/rgb-sdk-core@1.0.0-beta.15
 
 # React Native
 npm install @utexo/rgb-sdk-rn
@@ -26,7 +26,7 @@ npm install @utexo/rgb-sdk-rn
 npm install @utexo/rgb-sdk-web
 ```
 
-This version needs engine contract 2 and `@utexo/rgb-sdk-core` `^1.0.0-beta.14`, and is aligned with rgb-lib 0.3.0-beta.9. Engines of contract 1 are refused with `ENGINE_CONTRACT_MISMATCH`. The contract check does not tell an engine on rgb-lib 0.3.0-beta.8 from one on 0.3.0-beta.9; `@utexo/rgb-sdk` 1.0.0-beta.15 and earlier must not run with an engine on beta.9. See [CHANGELOG.md](CHANGELOG.md) for the migration.
+This version needs engine contract 2 and `@utexo/rgb-sdk-core` `^1.0.0-beta.15`, and is aligned with rgb-lib 0.3.0-beta.9. Engines of contract 1 are refused with `ENGINE_CONTRACT_MISMATCH`. The contract check does not tell an engine on rgb-lib 0.3.0-beta.8 from one on 0.3.0-beta.9; `@utexo/rgb-sdk` 1.0.0-beta.15 and earlier must not run with an engine on beta.9. See [CHANGELOG.md](CHANGELOG.md) for the migration.
 
 > **Upgrading from rgb-lib 0.3.0-beta.8:** IFA and BFA assets issued or received on beta.8 cannot be received on beta.9, and there is no migration. They stay listed with their balance. A pending incoming IFA/BFA transfer fails on every refresh, cannot always be failed after the upgrade, and makes WebRGB `refresh()` reject. So, still on beta.8, move those assets to a wallet that stays on beta.8 and let their pending transfers settle or fail them. NIA, CFA and UDA are not affected. An IFA or BFA ticker can now be `null`: check it before you call string methods on it.
 
