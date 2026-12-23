@@ -1,6 +1,14 @@
 # Changelog
 
-## 1.0.0-beta.16 (unreleased)
+## Unreleased
+
+### Changed (breaking)
+
+- Requires `@utexo/rgb-sdk-core` `^1.0.0-beta.15`.
+- `UTEXOWallet`: `onchainSend()`, `onchainSendBatch()` and their `beginEnd` begins send the given `amount` even when it differs from the invoice's, with engines that support it. Without `amount` they send the invoice's.
+- The receiver's `receiveAmountPolicy` decides whether another amount is accepted.
+
+## 1.0.0-beta.16
 
 Aligned with rgb-lib 0.3.0-beta.9. Breaking, in a prerelease: a `^1.0.0-beta.15` range picks this version up. Needs `@utexo/rgb-sdk-core` `^1.0.0-beta.14`. The engine contract stays `'2'` (`ACCEPTED_CONTRACT_VERSIONS` is unchanged).
 

@@ -15,7 +15,7 @@ export const U64_MAX_TEXT = '18446744073709551615';
 const RUNTIME = {
   version: '0.3.0-beta.9',
   sourceRevision: 'be7ce810fa56f4390b49dde83f7a6481821538e8',
-  bridgeVersion: 14,
+  bridgeVersion: 15,
   burn: true,
   consignment: true,
   bfa: true,
