@@ -4,11 +4,8 @@
 
 ### Changed (breaking)
 
-- **`UTEXOWallet` pays a fungible invoice the amount you pass, as rgb-lib does**, with engines that do: `onchainSend()`, `onchainSendBatch()` and their `beginEnd` begins send `amount` as given, also when it differs from the invoice's; omit it to pay the invoice's amount. The receiver decides whether it takes another amount (its `receiveAmountPolicy`), and a refused transfer fails without being sent again. If you relied on the refusal to catch a wrong amount, compare it with `decodeRGBInvoice()` before you send. WebRGB dApps are not affected: `decodeRgbInvoice` is unchanged.
-
-### Tests
-
-- The fake rgb-lib native module reports bridge v15.
+- `UTEXOWallet`: `onchainSend()`, `onchainSendBatch()` and their `beginEnd` begins send the given `amount` even when it differs from the invoice's, with engines that support it. Without `amount` they send the invoice's.
+- The receiver's `receiveAmountPolicy` decides whether another amount is accepted.
 
 ## 1.0.0-beta.16
 
